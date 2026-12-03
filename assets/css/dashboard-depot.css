@@ -1,0 +1,90 @@
+/* ========================================
+   Dashboard Depot - Page-Specific Styles
+   (Shared layout styles live in depot-layout.css)
+   ======================================== */
+
+.tab-close {
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0.5;
+}
+
+/* Action button */
+.btn-action {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.btn-action:hover,
+.btn-action:focus {
+  background: var(--blue-dk);
+  color: #fff;
+}
+
+.btn-action.dropdown-toggle::after {
+  margin-left: 0.3rem;
+}
+
+/* ============ LEGEND ============ */
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #6b7785;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* ============ STATUS BOXES ============ */
+.status-box {
+  border-radius: 12px;
+}
+
+.status-box h3 {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.status-box small {
+  font-size: 0.75rem;
+  color: #6b7785;
+}
+
+.status-diterima { background: #dbeafe; color: #1e40af; }
+.status-diterima h3 { color: #1e40af; }
+
+.status-diproses { background: #fef3c7; color: #92400e; }
+.status-diproses h3 { color: #92400e; }
+
+.status-dikirim { background: #d1fae5; color: #065f46; }
+.status-dikirim h3 { color: #065f46; }
+
+.status-selesai { background: #e0e7ff; color: #3730a3; }
+.status-selesai h3 { color: #3730a3; }
+
+/* ============ CHART RANGE BUTTONS ============ */
+.btn-group-sm .btn {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+}
+
+@media (max-width: 575.98px) {
+  .status-box h3 {
+    font-size: 1.3rem;
+  }
+}

@@ -1,0 +1,253 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f7f7f5;
+    color: #334155;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+}
+
+.page-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.card-container {
+    display: flex;
+    background-color: #ffffff;
+    width: 100%;
+    max-width: 920px;
+    min-height: 560px;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+}
+
+.welcome-section {
+    width: 35%;
+    background-color: #5c9fe3;
+    color: #ffffff;
+    padding: 44px 36px;
+    display: flex;
+    flex-direction: column;
+}
+
+.water-icon {
+    margin-bottom: 32px;
+}
+
+.welcome-title {
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 36px;
+    color: #ffffff;
+}
+
+.features-list p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+    color: rgba(255, 255, 255, 0.95);
+    font-weight: 400;
+}
+
+.form-section {
+    width: 65%;
+    background-color: #ffffff;
+    padding: 40px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    margin-bottom: 26px;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.step-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.step.active .step-badge {
+    background-color: #115989;
+    color: #ffffff;
+}
+
+.step.active .step-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.stepper-line {
+    flex: 1;
+    height: 1.5px;
+    background-color: #cbd5e1;
+    margin: 0 16px;
+}
+
+.step.inactive .step-badge {
+    border: 1.5px solid #cbd5e1;
+    color: #64748b;
+    background-color: transparent;
+}
+
+.step.inactive .step-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.form-group {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10.5px 14px;
+    font-size: 14px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-control:focus {
+    border-color: #5c9fe3;
+}
+
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-wrapper .form-control {
+    padding-right: 90px;
+}
+
+.btn-toggle-password {
+    position: absolute;
+    right: 14px;
+    background: none;
+    border: none;
+    color: #3b82f6;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 0;
+}
+
+.btn-toggle-password:hover {
+    color: #1d4ed8;
+}
+
+.btn-submit {
+    display: block;
+    background-color: #5c9fe3;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    margin-top: 14px;
+    margin-bottom: 18px;
+    font-family: inherit;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-submit:hover {
+    background-color: #4a8fd4;
+}
+
+.btn-submit:active {
+    transform: scale(0.99);
+}
+
+.login-footer {
+    text-align: center;
+    font-size: 13.5px;
+    color: #64748b;
+}
+
+.login-footer a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.login-footer a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .card-container {
+        flex-direction: column;
+        max-width: 100%;
+    }
+
+    .welcome-section {
+        width: 100%;
+        padding: 32px 24px;
+    }
+
+    .welcome-title {
+        font-size: 22px;
+        margin-bottom: 24px;
+    }
+
+    .form-section {
+        width: 100%;
+        padding: 32px 24px;
+    }
+
+    .stepper-line {
+        margin: 0 10px;
+    }
+}

@@ -1,0 +1,31 @@
+/* ========================================
+   Data Pengiriman - Page-Specific Styles
+   (Shared layout styles live in depot-layout.css)
+   ======================================== */
+
+.btn-ubah-status {
+  background: #fff;
+  color: #1f2a37;
+  border: 1.5px solid #e3e8ee;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0.35rem 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.btn-ubah-status:hover {
+  border-color: var(--blue);
+  color: var(--blue-dk);
+}
+
+.dropdown-item .dot-sm {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
