@@ -6,9 +6,9 @@
     </div>
     <div>
       <small>MENU</small>
-      <a href="/PBL/pages/landing.php">Beranda</a>
+      <a href="/aplikasi-depot-air/pages/landing.php">Beranda</a>
       <a href="#info">Information</a>
-      <a href="/PBL/pages/auth/login.php">Login</a>
+      <a href="/aplikasi-depot-air/pages/auth/login.php">Login</a>
     </div>
     <div>
       <small>KONTAK</small>

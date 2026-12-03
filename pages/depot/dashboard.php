@@ -173,7 +173,7 @@ include __DIR__ . '/../../includes/header-depot.php';
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h6 class="fw-bold mb-0">Status Pengiriman</h6>
-            <a href="/PBL/pages/depot/data-pengiriman.php" class="text-primary text-decoration-none small">Lihat semua</a>
+            <a href="/aplikasi-depot-air/pages/depot/data-pengiriman.php" class="text-primary text-decoration-none small">Lihat semua</a>
           </div>
 
           <div class="row g-3 mb-3">

@@ -17,8 +17,8 @@ include __DIR__ . '/../../includes/header-auth.php';
 
       <button type="button" class="btn">Login</button>
 
-      <p class="c">Belum punya akun? <a href="/PBL/pages/auth/daftar.php">Daftar Akun</a></p>
-      <p class="c"><a href="/PBL/pages/auth/register-depot.php">Daftar sebagai pemilik depot</a></p>
+      <p class="c">Belum punya akun? <a href="/aplikasi-depot-air/pages/auth/daftar.php">Daftar Akun</a></p>
+      <p class="c"><a href="/aplikasi-depot-air/pages/auth/register-depot.php">Daftar sebagai pemilik depot</a></p>
       <hr>
       <p class="c small">©Aplikasi Pengelolaan Depot Air - 2026</p>
     </form>

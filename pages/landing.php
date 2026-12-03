@@ -36,7 +36,7 @@ include __DIR__ . '/../includes/header-landing.php';
 
     <div class="cta">
       <b>Siap mulai?</b>
-      <a class="btn-pill" href="/PBL/pages/auth/login.php">Login Sekarang</a>
+      <a class="btn-pill" href="/aplikasi-depot-air/pages/auth/login.php">Login Sekarang</a>
     </div>
   </div>
 </section>

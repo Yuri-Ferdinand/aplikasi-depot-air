@@ -1,7 +1,7 @@
 <aside class="side">
-  <a class="brand" href="/PBL/pages/landing.php"><b>Hydro Flow</b></a>
+  <a class="brand" href="/aplikasi-depot-air/pages/landing.php"><b>Hydro Flow</b></a>
   <nav aria-label="Navigasi pelanggan">
-    <a href="/PBL/pages/pelanggan/pemesanan.php">Pemesanan</a>
-    <a href="/PBL/pages/pelanggan/riwayat.php">Riwayat</a>
+    <a href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Pemesanan</a>
+    <a href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Riwayat</a>
   </nav>
 </aside>

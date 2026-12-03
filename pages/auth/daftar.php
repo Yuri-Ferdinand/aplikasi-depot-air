@@ -48,7 +48,7 @@ include __DIR__ . '/../../includes/header-auth.php';
       <small class="h" data-h="konfirmasi"></small>
 
       <button type="button" class="btn" id="lanjut">Lanjut</button>
-      <p class="c small">Sudah punya akun? <a href="/PBL/pages/auth/login.php">Masuk</a></p>
+      <p class="c small">Sudah punya akun? <a href="/aplikasi-depot-air/pages/auth/login.php">Masuk</a></p>
     </section>
 
     <section data-s="2" hidden>

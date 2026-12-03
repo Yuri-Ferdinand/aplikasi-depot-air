@@ -64,7 +64,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
   <p class="info">Pengajuan akan ditinjau sebelum akun depot aktif. Anda tetap dapat memakai akun pelanggan selama menunggu.</p>
 
   <div class="act2">
-    <a class="btn-out" href="/PBL/pages/landing.php">Batal</a>
+    <a class="btn-out" href="/aplikasi-depot-air/pages/landing.php">Batal</a>
     <button type="button" class="btn dark-b">Ajukan Menjadi Depot</button>
   </div>
 </section>
