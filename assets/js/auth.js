@@ -161,19 +161,31 @@ if (customerRegistrationForm) {
     }
   });
 
+  customerRegistrationForm.addEventListener('submit', event => {
+    if (!validateAccountDetails()) {
+      event.preventDefault();
+      showRegistrationStep(1);
+      return;
+    }
+
+    const invalidField = [...customerRegistrationForm.elements].find(
+      field => field.willValidate && !field.checkValidity()
+    );
+
+    if (invalidField) {
+      event.preventDefault();
+      const step = invalidField.closest('[data-s]');
+      if (step) {
+        showRegistrationStep(Number(step.dataset.s));
+      }
+      invalidField.reportValidity();
+    }
+  });
+
   document.getElementById('kembali').addEventListener('click', () => {
     showRegistrationStep(1);
   });
 
-  authSelectAll('[data-d]').forEach(button => {
-    button.addEventListener('click', () => {
-      const gallonInput = document.getElementById('galon');
-      const currentAmount = Number(gallonInput.value) || 1;
-      const amountChange = Number(button.dataset.d);
-
-      gallonInput.value = Math.min(20, Math.max(1, currentAmount + amountChange));
-    });
-  });
 }
 
 // Depot registration wizard
@@ -225,6 +237,21 @@ if (depotRegistrationWizard) {
       const previousStep = Math.max(1, currentDepotStep - 1);
       showDepotRegistrationStep(previousStep);
     });
+  });
+
+  depotRegistrationWizard.addEventListener('submit', event => {
+    const invalidField = [...depotRegistrationWizard.elements].find(
+      field => field.willValidate && !field.checkValidity()
+    );
+
+    if (invalidField) {
+      event.preventDefault();
+      const step = invalidField.closest('[data-depot-step]');
+      if (step) {
+        showDepotRegistrationStep(Number(step.dataset.depotStep));
+      }
+      invalidField.reportValidity();
+    }
   });
 
   depotDescription.addEventListener('input', updateDescriptionCharacterCount);

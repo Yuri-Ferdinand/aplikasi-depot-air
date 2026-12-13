@@ -49,7 +49,6 @@ if (historyTableBody) {
       return matchesSearch && matchesStatus && matchesProduct;
     });
   }
-
   function sortHistoryRows(rows) {
     const oldestFirst = sortOrder.value === 'lama';
 
@@ -62,7 +61,6 @@ if (historyTableBody) {
         : secondTimestamp - firstTimestamp;
     });
   }
-
   function addPageButton(label, pageNumber, options = {}) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -550,4 +548,282 @@ if (orderWizard) {
 
   showOrderStep(1);
 }
- 
+
+// Admin: responsive sidebar
+const adminSidebarToggle = document.getElementById('adminSidebarToggle');
+
+if (adminSidebarToggle) {
+  adminSidebarToggle.addEventListener('click', () => {
+    document.getElementById('adminSidebar').classList.toggle('show');
+  });
+}
+
+// Admin: search and filter rows
+const adminRows = document.getElementById('adminRows');
+
+if (adminRows) {
+  const adminSearch = document.getElementById('adminSearch');
+  const adminFilterControl = document.getElementById('adminFilter');
+  const adminFilterButtons = [...document.querySelectorAll('[data-admin-filter]')];
+  const adminEmpty = document.getElementById('adminEmpty');
+  const adminCountText = document.getElementById('adminCountText');
+  const allAdminRows = [...adminRows.rows];
+
+  function getSelectedAdminFilter() {
+    const activeChip = adminFilterButtons.find(button =>
+      button.classList.contains('active')
+    );
+
+    return activeChip?.dataset.adminFilter
+      || adminFilterControl?.value
+      || 'semua';
+  }
+
+  function applyAdminFilters() {
+    const searchTerm = adminSearch?.value.trim().toLowerCase() || '';
+    const filterValue = getSelectedAdminFilter();
+    const filterField = adminFilterControl?.dataset.filterField || 'status';
+    let visibleCount = 0;
+
+    allAdminRows.forEach(row => {
+      const matchesSearch = !searchTerm || row.dataset.search.includes(searchTerm);
+      const rowFilter = row.dataset.filter || row.dataset[filterField] || '';
+      const matchesFilter = filterValue === 'semua'
+        || rowFilter.split(' ').includes(filterValue);
+
+      row.hidden = !(matchesSearch && matchesFilter);
+
+      if (!row.hidden) {
+        visibleCount += 1;
+      }
+    });
+
+    if (adminEmpty) {
+      adminEmpty.hidden = visibleCount > 0;
+    }
+
+    if (adminCountText) {
+      const label = adminRows.closest('.admin-card')
+        ?.querySelector('h2')?.textContent.toLowerCase() || 'data';
+      adminCountText.textContent =
+        `Menampilkan ${visibleCount} dari ${allAdminRows.length} ${label}`;
+    }
+  }
+
+  adminSearch?.addEventListener('input', applyAdminFilters);
+  adminFilterControl?.addEventListener('change', applyAdminFilters);
+
+  adminFilterButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      adminFilterButtons.forEach(otherButton => {
+        otherButton.classList.toggle('active', otherButton === button);
+      });
+      applyAdminFilters();
+    });
+  });
+
+  applyAdminFilters();
+}
+
+// Admin: approve or reject depot registration
+const verificationModalElement = document.getElementById('verificationModal');
+
+if (verificationModalElement) {
+  const verificationModal = new bootstrap.Modal(verificationModalElement);
+  const verificationModalText = document.getElementById('verificationModalText');
+  const verificationReasonWrap = document.getElementById('verificationReasonWrap');
+  const verificationReason = document.getElementById('verificationReason');
+  const verificationConfirm = document.getElementById('verificationConfirm');
+  let selectedVerificationRow = null;
+  let selectedVerificationAction = '';
+
+  document.querySelectorAll('[data-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const row = button.closest('tr');
+      const depotName = row.cells[2].textContent.trim();
+      selectedVerificationRow = row;
+      selectedVerificationAction = button.dataset.action;
+      const isApproval = selectedVerificationAction === 'approve';
+
+      verificationModalText.textContent = isApproval
+        ? `Setujui pengajuan ${depotName}?`
+        : `Tolak pengajuan ${depotName}?`;
+      verificationReasonWrap.hidden = isApproval;
+      verificationReason.value = '';
+      verificationConfirm.textContent = isApproval ? 'Setujui' : 'Tolak';
+      verificationConfirm.className = isApproval
+        ? 'btn btn-success'
+        : 'btn btn-danger';
+      verificationModal.show();
+    });
+  });
+
+  verificationConfirm.addEventListener('click', () => {
+    if (!selectedVerificationRow) {
+      return;
+    }
+
+    const isApproval = selectedVerificationAction === 'approve';
+    const newStatus = isApproval ? 'disetujui' : 'ditolak';
+    const approveButton = selectedVerificationRow.querySelector('[data-action="approve"]');
+    const rejectButton = selectedVerificationRow.querySelector('[data-action="reject"]');
+
+    selectedVerificationRow.dataset.status = newStatus;
+    approveButton.disabled = isApproval;
+    rejectButton.disabled = !isApproval;
+    approveButton.classList.toggle('selected', isApproval);
+    rejectButton.classList.toggle('selected', !isApproval);
+
+    verificationModal.hide();
+    document.getElementById('adminSearch')?.dispatchEvent(new Event('input'));
+  });
+}
+
+// Admin: photo preview
+const photoModalElement = document.getElementById('photoModal');
+
+if (photoModalElement) {
+  const photoModal = new bootstrap.Modal(photoModalElement);
+  const photoModalName = document.getElementById('photoModalName');
+
+  document.querySelectorAll('[data-photo]').forEach(button => {
+    button.addEventListener('click', () => {
+      photoModalName.textContent = button.dataset.photoName;
+      photoModal.show();
+    });
+  });
+}
+
+// Admin: verified depot detail
+const depotDetailModalElement = document.getElementById('depotDetailModal');
+
+if (depotDetailModalElement) {
+  const depotDetailModal = new bootstrap.Modal(depotDetailModalElement);
+  const depotDetailProducts = document.getElementById('depotDetailProducts');
+
+  document.querySelectorAll('[data-depot-detail]').forEach(button => {
+    button.addEventListener('click', () => {
+      const depot = JSON.parse(button.dataset.detail);
+      document.getElementById('depotDetailTitle').textContent = depot.nama;
+      document.getElementById('depotDetailName').textContent = depot.nama;
+      document.getElementById('depotDetailOwner').textContent = depot.pemilik;
+      document.getElementById('depotDetailAddress').textContent = depot.alamat;
+      document.getElementById('depotDetailPhone').textContent = depot.telepon;
+      document.getElementById('depotDetailDescription').textContent = depot.deskripsi;
+      document.getElementById('depotDetailNote').textContent = depot.catatan || '-';
+      depotDetailProducts.textContent = '';
+
+      depot.produk.forEach(product => {
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        const price = document.createElement('strong');
+        name.textContent = product.nama;
+        price.textContent = `Rp ${product.harga.toLocaleString('id-ID')}`;
+        item.append(name, price);
+        depotDetailProducts.appendChild(item);
+      });
+
+      depotDetailModal.show();
+    });
+  });
+}
+
+// Admin: toggle user status
+document.querySelectorAll('[data-user-toggle]').forEach(button => {
+  button.addEventListener('click', () => {
+    const row = button.closest('tr');
+    const statusBadge = row.querySelector('.admin-status');
+    const isActive = row.dataset.status === 'aktif';
+
+    row.dataset.status = isActive ? 'dinonaktifkan' : 'aktif';
+    statusBadge.textContent = isActive ? 'Dinonaktifkan' : 'Aktif';
+    statusBadge.classList.toggle('active', !isActive);
+    statusBadge.classList.toggle('disabled', isActive);
+    button.textContent = isActive ? 'Aktifkan' : 'Nonaktifkan';
+    button.classList.toggle('btn-outline-danger', !isActive);
+    button.classList.toggle('btn-outline-success', isActive);
+  });
+});
+
+// Admin: order detail
+const orderDetailModalElement = document.getElementById('orderDetailModal');
+
+if (orderDetailModalElement) {
+  const orderDetailModal = new bootstrap.Modal(orderDetailModalElement);
+  const statusLabels = {
+    baru: 'Baru',
+    diproses: 'Diproses',
+    dalam_perjalanan: 'Dalam Perjalanan',
+    selesai: 'Selesai',
+    dibatalkan: 'Dibatalkan',
+  };
+
+  document.querySelectorAll('[data-order-detail]').forEach(button => {
+    button.addEventListener('click', () => {
+      const order = JSON.parse(button.dataset.detail);
+      document.getElementById('orderDetailCode').textContent = order.kode;
+      document.getElementById('orderDetailCustomer').textContent = order.pelanggan;
+      document.getElementById('orderDetailDepot').textContent = order.depot;
+      document.getElementById('orderDetailAddress').textContent = order.alamat;
+      document.getElementById('orderDetailItem').textContent = order.item;
+      document.getElementById('orderDetailTotal').textContent =
+        `Rp ${order.total.toLocaleString('id-ID')}`;
+      document.getElementById('orderDetailPayment').textContent = order.pembayaran;
+      document.getElementById('orderDetailStatus').textContent =
+        statusLabels[order.status];
+      document.getElementById('orderDetailDate').textContent = order.tanggal;
+      orderDetailModal.show();
+    });
+  });
+}
+
+// Profile forms: preview save feedback and depot map controls
+const customerProfileForm = document.getElementById('customerProfileForm');
+
+if (customerProfileForm) {
+  const passwordInput = customerProfileForm.elements.password;
+  const confirmationInput = customerProfileForm.elements.password_confirmation;
+  const successMessage = document.getElementById('customerProfileSuccess');
+
+  function validatePasswordConfirmation() {
+    const hasMismatch = Boolean(passwordInput.value || confirmationInput.value)
+      && passwordInput.value !== confirmationInput.value;
+    confirmationInput.setCustomValidity(
+      hasMismatch ? 'Password baru dan konfirmasi tidak sama.' : ''
+    );
+  }
+
+  passwordInput.addEventListener('input', validatePasswordConfirmation);
+  confirmationInput.addEventListener('input', validatePasswordConfirmation);
+
+  customerProfileForm.addEventListener('submit', event => {
+    event.preventDefault();
+    validatePasswordConfirmation();
+
+    if (!customerProfileForm.checkValidity()) {
+      customerProfileForm.reportValidity();
+      return;
+    }
+
+    successMessage.hidden = false;
+    successMessage.focus();
+  });
+}
+
+const depotProfileForm = document.getElementById('depotProfileForm');
+
+if (depotProfileForm) {
+  const successMessage = document.getElementById('depotProfileSuccess');
+
+  depotProfileForm.addEventListener('submit', event => {
+    event.preventDefault();
+
+    if (!depotProfileForm.checkValidity()) {
+      depotProfileForm.reportValidity();
+      return;
+    }
+
+    successMessage.classList.add('show');
+    successMessage.focus();
+  });
+}

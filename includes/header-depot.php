@@ -31,6 +31,7 @@ $closeMain = true;
     <a class="nav-link <?= $activeMenu === 'dashboard' ? 'active' : '' ?>" href="/aplikasi-depot-air/pages/depot/dashboard.php"><i class="bi bi-grid"></i> Dashboard</a>
     <a class="nav-link <?= $activeMenu === 'pengiriman' ? 'active' : '' ?>" href="/aplikasi-depot-air/pages/depot/data-pengiriman.php"><i class="bi bi-truck"></i> Data Pengiriman</a>
     <a class="nav-link <?= $activeMenu === 'riwayat' ? 'active' : '' ?>" href="/aplikasi-depot-air/pages/depot/riwayat-pengiriman.php"><i class="bi bi-clock-history"></i> Riwayat</a>
+    <a class="nav-link <?= $activeMenu === 'profil' ? 'active' : '' ?>" href="/aplikasi-depot-air/pages/depot/profil.php"><i class="bi bi-person-circle"></i> Edit Profil</a>
   </nav>
   <div class="sidebar-bottom">
     <a class="btn btn-outline-secondary btn-logout w-100" href="/aplikasi-depot-air/pages/landing.php">Kembali ke beranda</a>
@@ -41,10 +42,10 @@ $closeMain = true;
     <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle" type="button" aria-label="Buka navigasi">
       <i class="bi bi-list"></i>
     </button>
-    <div class="topbar-user">
+    <a class="topbar-user text-decoration-none" href="/aplikasi-depot-air/pages/depot/profil.php">
       <span class="user-avatar">D</span>
       <span class="user-name">Pemilik Depot</span>
-    </div>
+    </a>
   </header>
   <script>
     const sidebarToggleButton = document.getElementById('sidebarToggle');

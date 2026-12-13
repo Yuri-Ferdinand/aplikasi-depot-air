@@ -137,6 +137,7 @@ body {
   border: 1px solid #e3e8ee;
   border-radius: 99px;
   padding: 0.3rem 1rem 0.3rem 0.35rem;
+  color: #1f2a37;
 }
 
 .user-avatar {
@@ -173,6 +174,204 @@ body {
   font-size: 1.3rem;
   font-weight: 700;
   margin: 0;
+}
+
+/* ============ EDIT PROFIL ============ */
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.profile-card {
+  border-radius: 16px;
+  padding: 1.5rem;
+}
+
+.profile-card .form-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.profile-card .form-control,
+.profile-card .form-select {
+  border-color: #dce3ea;
+  border-radius: 9px;
+  padding: 0.65rem 0.75rem;
+}
+
+.profile-card .form-control:focus,
+.profile-card .form-select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 .2rem rgba(63, 141, 224, .14);
+}
+
+.profile-sidebar {
+  text-align: center;
+  position: sticky;
+  top: 1rem;
+}
+
+.profile-avatar {
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 0.8rem;
+  border-radius: 50%;
+  background: var(--blue-dk);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+  box-shadow: 0 0 0 8px var(--blue-lt);
+}
+
+.profile-sidebar-label {
+  display: block;
+  margin-top: 1.25rem;
+  color: #6b7785;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.profile-sidebar h2 {
+  margin: .35rem 0 .2rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.profile-sidebar p {
+  margin: 0;
+  color: #6b7785;
+  font-size: 0.86rem;
+}
+
+.profile-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: 1rem;
+  padding: .38rem .75rem;
+  border-radius: 99px;
+  background: #d1fae5;
+  color: #047857;
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.profile-sidebar-note {
+  display: flex;
+  gap: .5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e3e8ee;
+  color: #6b7785;
+  text-align: left;
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.profile-banner {
+  display: flex;
+  align-items: center;
+  min-height: 112px;
+}
+
+.profile-eyebrow {
+  display: block;
+  margin-bottom: .15rem;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  opacity: .8;
+}
+
+.profile-banner p {
+  margin-top: .35rem;
+  font-size: .88rem;
+  opacity: .88;
+}
+
+.profile-section {
+  padding-bottom: 1.35rem;
+  margin-bottom: 1.35rem;
+  border-bottom: 1px solid #e3e8ee;
+}
+
+.profile-section:last-of-type {
+  margin-bottom: 1.25rem;
+}
+
+.profile-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-bottom: 1.15rem;
+}
+
+.profile-section-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.profile-section-heading p {
+  margin: .15rem 0 0;
+  color: #6b7785;
+  font-size: .78rem;
+}
+
+.profile-section-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--blue-lt);
+  color: var(--blue-dk);
+  font-size: 1.05rem;
+}
+
+.profile-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.profile-switch strong {
+  display: block;
+  font-size: .86rem;
+}
+
+.profile-switch small {
+  display: block;
+  margin-top: .15rem;
+  color: #6b7785;
+  font-size: .76rem;
+}
+
+.profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .65rem;
+}
+
+.profile-feedback {
+  display: none;
+}
+
+.profile-feedback.show {
+  display: block;
 }
 
 /* ============ STAT CARDS ============ */
@@ -429,6 +628,29 @@ body {
   .main-content {
     margin-left: 0;
     padding: 1rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-sidebar {
+    order: -1;
+    position: static;
+  }
+
+  .profile-card {
+    padding: 1.15rem;
+  }
+
+  .profile-actions {
+    flex-direction: column-reverse;
+  }
+
+  .profile-actions .btn {
+    width: 100%;
   }
 }
 

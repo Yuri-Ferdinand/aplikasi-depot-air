@@ -33,10 +33,11 @@ $closeMain = true;
       <a class="<?= $activeMenu === 'dashboard' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Dashboard</a>
       <a class="<?= $activeMenu === 'pemesanan' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Pemesanan</a>
       <a class="<?= $activeMenu === 'riwayat' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Riwayat</a>
+      <a class="<?= $activeMenu === 'profil' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/profil.php">Edit Profil</a>
     </nav>
   </aside>
   <main class="main">
     <div class="top">
-      <span class="user"><b>R</b> Jokowi</span>
+      <a class="user" href="/aplikasi-depot-air/pages/pelanggan/profil.php"><b>R</b>Budi Setiawan</a>
     </div>
 <?php endif; ?>

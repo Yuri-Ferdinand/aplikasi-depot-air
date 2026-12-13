@@ -3,5 +3,6 @@
   <nav aria-label="Navigasi pelanggan">
     <a href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Pemesanan</a>
     <a href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Riwayat</a>
+    <a href="/aplikasi-depot-air/pages/pelanggan/profil.php">Edit Profil</a>
   </nav>
 </aside>
