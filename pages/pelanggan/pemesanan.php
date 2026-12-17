@@ -1,47 +1,150 @@
 <?php
-// Data demo depot terdekat (frontend preview)
-$depot_list = [
-    ['nama' => 'Depot Air Segar',   'jarak' => '0,4 km', 'tutup' => '21:00'],
-    ['nama' => 'Depot Tirta Murni', 'jarak' => '0,9 km', 'tutup' => '20:00'],
-    ['nama' => 'Depot Aqua Jaya',   'jarak' => '1,2 km', 'tutup' => '22:00'],
-];
-
-$pageTitle  = 'Pemesanan';
+$pageTitle = 'Pemesanan';
 $activeMenu = 'pemesanan';
 $layoutMode = 'app';
+
+$depotResults = [
+    [
+        'id' => '0',
+        'nama' => 'Depot Air Segar',
+        'alamat' => 'Jl. Pelita Batam Centre Blok A2',
+        'whatsapp' => '6281234567890',
+        'jarak' => 0.8,
+        'sumber' => 'Terdaftar di Hydro Flow',
+        'status' => 'Buka',
+    ],
+    [
+        'id' => '1',
+        'nama' => 'Depot Tirta Murni',
+        'alamat' => 'Jl. Gajah Mada No. 8',
+        'whatsapp' => '6281287654321',
+        'jarak' => 1.6,
+        'sumber' => 'Ditemukan dari OpenStreetMap',
+        'status' => 'Buka',
+    ],
+    [
+        'id' => '2',
+        'nama' => 'Depot Aqua Jaya',
+        'alamat' => 'Jl. Sudirman No. 12',
+        'whatsapp' => '6281299988877',
+        'jarak' => 2.7,
+        'sumber' => 'Terdaftar + OpenStreetMap',
+        'status' => 'Buka',
+    ],
+];
+
 include __DIR__ . '/../../includes/header-pelanggan.php';
 ?>
 
 <section class="banner">
-  <h1>Pemesanan</h1>
+  <h1>Mulai Pemesanan</h1>
+  <p>Pilih depot langganan atau cari depot terdekat dari lokasi Anda.</p>
 </section>
 
-<section class="order-grid">
-  <aside class="card depot">
-    <input type="search" id="cariDepot" placeholder="Cari depot air terdekat..." aria-label="Cari depot">
-    <button type="button" class="loc" id="lokasi">📍 Gunakan lokasi saya</button>
-    <p class="note" id="lokasiInfo" role="status" hidden></p>
-    <h2>Depot terdekat</h2>
-    <ul class="depot-list" id="daftarDepot">
-      <?php foreach ($depot_list as $i => $d): ?>
-      <li data-nama="<?= htmlspecialchars(mb_strtolower($d['nama']), ENT_QUOTES, 'UTF-8') ?>">
-        <button type="button" class="depot-item" data-i="<?= $i ?>" data-nama="<?= htmlspecialchars($d['nama'], ENT_QUOTES, 'UTF-8') ?>" aria-pressed="false">
-          <span class="row"><b><?= htmlspecialchars($d['nama'], ENT_QUOTES, 'UTF-8') ?></b><span class="km"><?= htmlspecialchars($d['jarak'], ENT_QUOTES, 'UTF-8') ?></span></span>
-          <small><span class="dot">●</span> Buka · Tutup <?= htmlspecialchars($d['tutup'], ENT_QUOTES, 'UTF-8') ?></small>
+<section class="depot-choice-grid" aria-label="Cara menentukan depot">
+  <button type="button" class="depot-choice-card active" data-depot-choice="langganan" aria-selected="true" role="tab">
+    <span class="depot-choice-icon" aria-hidden="true">★</span>
+    <b>Gunakan depot langganan</b>
+    <small>Masukkan nama dan WhatsApp depot yang biasa Anda gunakan.</small>
+  </button>
+  <button type="button" class="depot-choice-card" data-depot-choice="lokasi" aria-selected="false" role="tab">
+    <span class="depot-choice-icon" aria-hidden="true">⌖</span>
+    <b>Cari depot terdekat</b>
+    <small>Izinkan lokasi dan cari depot dalam radius maksimal 3 km.</small>
+  </button>
+</section>
+
+<section class="card depot-choice-panel" data-depot-panel="langganan">
+  <div class="depot-panel-heading">
+    <div>
+      <h2>Depot Langganan</h2>
+      <p>Nomor yang dimasukkan adalah nomor WhatsApp depot, bukan nomor pelanggan.</p>
+    </div>
+  </div>
+
+  <div id="savedDepot" class="saved-depot" hidden>
+    <div>
+      <span class="badge info">Depot tersimpan</span>
+      <b id="savedDepotName"></b>
+      <small id="savedDepotPhone"></small>
+    </div>
+    <button type="button" class="btn" id="useSavedDepot">Gunakan Depot Ini</button>
+  </div>
+
+  <form id="langgananForm" class="langganan-form">
+    <div>
+      <label for="namaDepotLangganan">Nama depot</label>
+      <input type="text" id="namaDepotLangganan" name="nama_depot" maxlength="100" required>
+    </div>
+    <div>
+      <label for="whatsappDepotLangganan">Nomor WhatsApp depot</label>
+      <input type="tel" id="whatsappDepotLangganan" name="whatsapp_depot" inputmode="tel" placeholder="0812..." required>
+      <small>Contoh: 0812 3456 7890. Nomor akan dikonversi ke format WhatsApp.</small>
+    </div>
+    <button type="submit" class="btn">Simpan dan Lanjut</button>
+  </form>
+
+  <p id="langgananFeedback" class="depot-feedback" role="status" hidden></p>
+</section>
+
+<section class="card depot-choice-panel" data-depot-panel="lokasi" hidden>
+  <div class="depot-panel-heading">
+    <div>
+      <h2>Cari Depot Terdekat</h2>
+      <p>Lokasi digunakan hanya untuk mencari depot dalam radius maksimal 3 km.</p>
+    </div>
+  </div>
+
+  <button type="button" class="btn" id="lokasi">Izinkan Lokasi dan Cari Depot</button>
+  <p id="lokasiInfo" class="depot-feedback" role="status" hidden></p>
+
+  <div id="locationResults" class="location-results" hidden>
+    <div class="location-toolbar">
+      <label for="cariDepot">Cari nama atau alamat depot</label>
+      <input type="search" id="cariDepot" placeholder="Cari depot..." autocomplete="off">
+      <div id="radiusFilter" class="radius-filter" aria-label="Filter radius">
+        <button type="button" class="active" data-radius="3">Semua 3 km</button>
+        <button type="button" data-radius="1">1 km</button>
+        <button type="button" data-radius="2">2 km</button>
+      </div>
+    </div>
+
+    <ul id="daftarDepot" class="depot-result-list" aria-label="Hasil pencarian depot">
+      <?php foreach ($depotResults as $depot): ?>
+      <li data-nama="<?= htmlspecialchars(mb_strtolower($depot['nama'] . ' ' . $depot['alamat']), ENT_QUOTES, 'UTF-8') ?>"
+          data-distance="<?= (float)$depot['jarak'] ?>">
+        <button type="button" class="depot-result"
+                data-i="<?= htmlspecialchars($depot['id'], ENT_QUOTES, 'UTF-8') ?>"
+                data-nama-depot="<?= htmlspecialchars($depot['nama'], ENT_QUOTES, 'UTF-8') ?>"
+                data-phone="<?= htmlspecialchars($depot['whatsapp'], ENT_QUOTES, 'UTF-8') ?>"
+                data-address="<?= htmlspecialchars($depot['alamat'], ENT_QUOTES, 'UTF-8') ?>"
+                data-distance="<?= (float)$depot['jarak'] ?>"
+                aria-pressed="false">
+          <span class="depot-result-main">
+            <b><?= htmlspecialchars($depot['nama'], ENT_QUOTES, 'UTF-8') ?></b>
+            <small><?= htmlspecialchars($depot['alamat'], ENT_QUOTES, 'UTF-8') ?></small>
+            <span class="depot-source"><?= htmlspecialchars($depot['sumber'], ENT_QUOTES, 'UTF-8') ?></span>
+          </span>
+          <span class="depot-result-meta">
+            <b><?= number_format($depot['jarak'], 1, ',', '.') ?> km</b>
+            <span class="badge ok"><?= htmlspecialchars($depot['status'], ENT_QUOTES, 'UTF-8') ?></span>
+          </span>
         </button>
       </li>
       <?php endforeach; ?>
-      <li id="depotKosong" class="empty" hidden>Depot tidak ditemukan.</li>
     </ul>
-  </aside>
 
-  <div class="card new">
-    <div>
-      <a class="plus" id="linkPesan" href="pesan.php" aria-label="Buat pesanan baru">+</a>
-      <h2>Buat Pesanan Baru</h2>
-      <p id="pilihInfo">Pilih depot terdekat atau pesan air galon dalam hitungan menit.</p>
-    </div>
+    <p id="depotKosong" class="depot-feedback warning" hidden>Tidak ada depot yang cocok dengan pencarian ini.</p>
   </div>
+</section>
+
+<section class="card depot-confirmation">
+  <div>
+    <span class="badge info">Depot tujuan</span>
+    <h2 id="pilihInfo">Belum ada depot yang dipilih.</h2>
+    <p>Pilih depot untuk melanjutkan ke formulir pemesanan.</p>
+  </div>
+  <a id="linkPesan" class="btn" href="#" hidden>Lanjut ke Formulir Pemesanan</a>
 </section>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>

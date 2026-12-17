@@ -1,6 +1,18 @@
 // Shared helpers
 const selectAll = selector => [...document.querySelectorAll(selector)];
 
+function normalizeWhatsAppNumber(value) {
+  let digits = value.replace(/\D/g, '');
+
+  if (digits.startsWith('0')) {
+    digits = `62${digits.slice(1)}`;
+  } else if (digits.startsWith('8')) {
+    digits = `62${digits}`;
+  }
+
+  return digits;
+}
+
 // Dashboard reminder tabs
 const reminderTabs = selectAll('[data-tab]');
 
@@ -194,50 +206,194 @@ if (historyTableBody) {
 }
 
 // Depot selection on the customer ordering page
-const depotList = document.getElementById('daftarDepot');
+const depotChoiceButtons = selectAll('[data-depot-choice]');
+const depotChoicePanels = selectAll('[data-depot-panel]');
 
-if (depotList) {
-  const depotButtons = [...depotList.querySelectorAll('.depot-item')];
+if (depotChoiceButtons.length) {
+  const depotList = document.getElementById('daftarDepot');
+  const depotButtons = depotList
+    ? [...depotList.querySelectorAll('.depot-result')]
+    : [];
   const orderLink = document.getElementById('linkPesan');
   const selectedDepotMessage = document.getElementById('pilihInfo');
   const depotSearch = document.getElementById('cariDepot');
   const noDepotMessage = document.getElementById('depotKosong');
   const locationMessage = document.getElementById('lokasiInfo');
   const locationButton = document.getElementById('lokasi');
+  const locationResults = document.getElementById('locationResults');
+  const radiusButtons = selectAll('[data-radius]');
+  const langgananForm = document.getElementById('langgananForm');
+  const langgananFeedback = document.getElementById('langgananFeedback');
+  const savedDepotCard = document.getElementById('savedDepot');
+  const savedDepotName = document.getElementById('savedDepotName');
+  const savedDepotPhone = document.getElementById('savedDepotPhone');
+  const useSavedDepotButton = document.getElementById('useSavedDepot');
+  let selectedRadius = 3;
+  let savedDepot = null;
 
-  depotButtons.forEach(depotButton => {
-    depotButton.addEventListener('click', () => {
-      depotButtons.forEach(otherButton => {
-        otherButton.setAttribute('aria-pressed', otherButton === depotButton);
-      });
-
-      orderLink.href = `pesan.php?depot=${depotButton.dataset.i}`;
-      selectedDepotMessage.textContent =
-        `Pesan dari ${depotButton.dataset.nama}. Klik tombol + untuk mulai.`;
+  function showDepotChoice(choice) {
+    depotChoiceButtons.forEach(button => {
+      const selected = button.dataset.depotChoice === choice;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', selected);
     });
-  });
 
-  depotSearch.addEventListener('input', event => {
-    const searchTerm = event.target.value.trim().toLowerCase();
+    depotChoicePanels.forEach(panel => {
+      panel.hidden = panel.dataset.depotPanel !== choice;
+    });
+  }
+
+  function selectDepot(name, phone, href, address = '') {
+    orderLink.href = href;
+    orderLink.hidden = false;
+    selectedDepotMessage.textContent =
+      address ? `${name} — ${address}` : name;
+  }
+
+  function showLanggananFeedback(message, type = 'success') {
+    langgananFeedback.textContent = message;
+    langgananFeedback.className = `depot-feedback ${type}`;
+    langgananFeedback.hidden = false;
+  }
+
+  function loadSavedDepot() {
+    const savedDepotJson = localStorage.getItem('hydroflow_langganan');
+
+    if (!savedDepotJson) {
+      return;
+    }
+
+    try {
+      const parsedDepot = JSON.parse(savedDepotJson);
+
+      if (!parsedDepot.name || !parsedDepot.phone) {
+        throw new Error('Data depot langganan tidak lengkap.');
+      }
+
+      savedDepot = parsedDepot;
+      savedDepotName.textContent = parsedDepot.name;
+      savedDepotPhone.textContent = parsedDepot.phone;
+      savedDepotCard.hidden = false;
+    } catch {
+      localStorage.removeItem('hydroflow_langganan');
+    }
+  }
+
+  function applyDepotFilters() {
+    const searchTerm = depotSearch.value.trim().toLowerCase();
     let visibleDepotCount = 0;
 
     depotList.querySelectorAll('li[data-nama]').forEach(depotItem => {
       const matchesSearch = depotItem.dataset.nama.includes(searchTerm);
-      depotItem.hidden = !matchesSearch;
+      const matchesRadius =
+        Number(depotItem.dataset.distance) <= selectedRadius;
+      const visible = matchesSearch && matchesRadius;
 
-      if (matchesSearch) {
+      depotItem.hidden = !visible;
+
+      if (visible) {
         visibleDepotCount += 1;
       }
     });
 
     noDepotMessage.hidden = visibleDepotCount > 0;
+  }
+
+  depotChoiceButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      showDepotChoice(button.dataset.depotChoice);
+    });
+  });
+
+  langgananForm.addEventListener('submit', event => {
+    event.preventDefault();
+
+    if (!langgananForm.checkValidity()) {
+      langgananForm.reportValidity();
+      return;
+    }
+
+    const name = langgananForm.elements.nama_depot.value.trim();
+    const phone = normalizeWhatsAppNumber(
+      langgananForm.elements.whatsapp_depot.value
+    );
+
+    if (!/^62\d{9,13}$/.test(phone)) {
+      showLanggananFeedback(
+        'Nomor WhatsApp depot tidak valid. Periksa kembali nomor yang dimasukkan.',
+        'warning'
+      );
+      return;
+    }
+
+    const depotData = {
+      name,
+      phone,
+      savedAt: new Date().toISOString(),
+    };
+
+    localStorage.setItem('hydroflow_langganan', JSON.stringify(depotData));
+    savedDepot = depotData;
+    savedDepotName.textContent = name;
+    savedDepotPhone.textContent = phone;
+    savedDepotCard.hidden = false;
+    selectDepot(name, phone, 'pesan.php?depot=langganan');
+    showLanggananFeedback(
+      'Depot langganan berhasil disimpan. Silakan lanjut ke formulir pemesanan.'
+    );
+  });
+
+  useSavedDepotButton.addEventListener('click', () => {
+    if (!savedDepot) {
+      return;
+    }
+
+    selectDepot(
+      savedDepot.name,
+      savedDepot.phone,
+      'pesan.php?depot=langganan'
+    );
+    showLanggananFeedback('Depot langganan siap digunakan.');
+  });
+
+  depotButtons.forEach(depotButton => {
+    depotButton.addEventListener('click', () => {
+      depotButtons.forEach(otherButton => {
+        otherButton.setAttribute(
+          'aria-pressed',
+          otherButton === depotButton
+        );
+      });
+
+      selectDepot(
+        depotButton.dataset.namaDepot,
+        depotButton.dataset.phone,
+        `pesan.php?depot=${depotButton.dataset.i}`,
+        depotButton.dataset.address
+      );
+    });
+  });
+
+  depotSearch.addEventListener('input', applyDepotFilters);
+
+  radiusButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      selectedRadius = Number(button.dataset.radius);
+      radiusButtons.forEach(otherButton => {
+        otherButton.classList.toggle('active', otherButton === button);
+      });
+      applyDepotFilters();
+    });
   });
 
   locationButton.addEventListener('click', () => {
     locationMessage.hidden = false;
+    locationMessage.className = 'depot-feedback';
 
     if (!navigator.geolocation) {
-      locationMessage.textContent = 'Browser ini tidak mendukung lokasi.';
+      locationMessage.textContent =
+        'Browser ini tidak mendukung akses lokasi.';
+      locationMessage.className = 'depot-feedback warning';
       return;
     }
 
@@ -246,14 +402,28 @@ if (depotList) {
     navigator.geolocation.getCurrentPosition(
       () => {
         locationMessage.textContent =
-          'Lokasi terdeteksi. Jarak depot di bawah masih data contoh.';
+          'Lokasi terdeteksi. Menampilkan depot dalam radius 1–3 km.';
+        locationMessage.className = 'depot-feedback success';
+        locationResults.hidden = false;
+        applyDepotFilters();
       },
-      () => {
-        locationMessage.textContent =
-          'Izin lokasi ditolak. Anda tetap bisa memilih depot secara manual.';
+      error => {
+        const denied = error.code === error.PERMISSION_DENIED;
+        locationMessage.textContent = denied
+          ? 'Izin lokasi ditolak. Gunakan depot langganan atau coba lagi.'
+          : 'Lokasi tidak dapat dibaca. Coba lagi atau gunakan depot langganan.';
+        locationMessage.className = 'depot-feedback warning';
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 300000,
       }
     );
   });
+
+  loadSavedDepot();
+  showDepotChoice('langganan');
 }
 
 // Four-step order form
@@ -266,6 +436,11 @@ if (orderWizard) {
   const stepLines = [...document.querySelectorAll('#stepper .line')];
   const nextStepButton = document.getElementById('next');
   const previousStepButton = document.getElementById('prev');
+  const selectedDepotInfo = document.getElementById('selectedDepot');
+  const selectedDepotNameElement =
+    document.getElementById('selectedDepotName');
+  const selectedDepotPhoneElement =
+    document.getElementById('selectedDepotPhone');
   const stepButtonLabels = [
     'Lanjut ke Pilih Layanan',
     'Lanjut ke Detail Pesanan',
@@ -273,6 +448,38 @@ if (orderWizard) {
     'Kirim Pesanan',
   ];
   let currentOrderStep = 1;
+
+  function loadSelectedDepot() {
+    if (selectedDepotInfo.dataset.depotSource !== 'langganan') {
+      return;
+    }
+
+    const savedDepotJson =
+      localStorage.getItem('hydroflow_langganan');
+
+    if (!savedDepotJson) {
+      selectedDepotPhoneElement.textContent =
+        'Data depot langganan tidak ditemukan.';
+      return;
+    }
+
+    try {
+      const savedDepot = JSON.parse(savedDepotJson);
+
+      if (!savedDepot.name || !savedDepot.phone) {
+        throw new Error('Data depot langganan tidak lengkap.');
+      }
+
+      selectedDepotInfo.dataset.depotName = savedDepot.name;
+      selectedDepotInfo.dataset.depotPhone = savedDepot.phone;
+      selectedDepotNameElement.textContent = savedDepot.name;
+      selectedDepotPhoneElement.textContent = savedDepot.phone;
+    } catch {
+      localStorage.removeItem('hydroflow_langganan');
+      selectedDepotPhoneElement.textContent =
+        'Data depot langganan tidak ditemukan.';
+    }
+  }
 
   function getFieldValue(fieldName) {
     return orderWizard.elements[fieldName].value;
@@ -447,6 +654,62 @@ if (orderWizard) {
     addSummaryRow(paymentBlock, 'Metode', paymentMethod);
   }
 
+  function buildWhatsAppMessage() {
+    const depotName = selectedDepotInfo.dataset.depotName;
+    const items = [];
+    let totalPrice = 0;
+
+    if (isWaterOrderSelected()) {
+      const waterName = getFieldValue('merk');
+      const waterPrice = catalog['Galon Air'][waterName];
+      const waterQuantity = getOrderQuantity('jml_galon');
+      const waterSubtotal = waterPrice * waterQuantity;
+
+      items.push(
+        `- ${waterQuantity} x ${waterName} — ${formatCurrency(waterSubtotal)}`
+      );
+      totalPrice += waterSubtotal;
+    }
+
+    if (isGasOrderSelected()) {
+      const gasName = getFieldValue('tipe');
+      const gasPrice = catalog['Gas LPG'][gasName];
+      const gasQuantity = getOrderQuantity('jml_gas');
+      const gasSubtotal = gasPrice * gasQuantity;
+
+      items.push(
+        `- ${gasQuantity} x ${gasName} — ${formatCurrency(gasSubtotal)}`
+      );
+      totalPrice += gasSubtotal;
+    }
+
+    const paymentMethod =
+      orderWizard.elements.bayar.selectedOptions[0].textContent;
+    const note = getFieldValue('catatan').trim();
+
+    return [
+      `Halo ${depotName},`,
+      '',
+      'Saya ingin memesan melalui Hydro Flow.',
+      '',
+      `Nama pelanggan: ${getFieldValue('nama').trim()}`,
+      `WhatsApp pelanggan: ${getFieldValue('wa').trim()}`,
+      '',
+      'Alamat pengiriman:',
+      getFieldValue('alamat').trim(),
+      '',
+      'Pesanan:',
+      ...items,
+      '',
+      `Total: ${formatCurrency(totalPrice)}`,
+      `Metode pembayaran: ${paymentMethod}`,
+      `Catatan: ${note || '-'}`,
+      '',
+      'Mohon konfirmasi ketersediaan dan estimasi pengiriman.',
+      'Terima kasih.',
+    ].join('\n');
+  }
+
   function showOrderStep(stepNumber) {
     currentOrderStep = stepNumber;
 
@@ -511,7 +774,35 @@ if (orderWizard) {
 
     if (currentOrderStep < 4) {
       goToNextOrderStep();
+      return;
     }
+
+    const phone = normalizeWhatsAppNumber(
+      selectedDepotInfo.dataset.depotPhone || ''
+    );
+
+    if (!/^62\d{9,13}$/.test(phone)) {
+      alert(
+        'Nomor WhatsApp depot belum tersedia. Kembali ke halaman pemesanan dan periksa depot yang dipilih.'
+      );
+      return;
+    }
+
+    const message = buildWhatsAppMessage();
+
+    sessionStorage.setItem(
+      'hydroflow_pending_order',
+      JSON.stringify({
+        depotName: selectedDepotInfo.dataset.depotName,
+        depotPhone: phone,
+        message,
+        status: 'disiapkan',
+        createdAt: new Date().toISOString(),
+      })
+    );
+
+    window.location.href =
+      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   });
 
   orderWizard.addEventListener('keydown', event => {
@@ -546,6 +837,7 @@ if (orderWizard) {
     orderWizard.elements[fieldName].addEventListener('change', updateDisplayedPrices);
   });
 
+  loadSelectedDepot();
   showOrderStep(1);
 }
 

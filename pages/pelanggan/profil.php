@@ -56,7 +56,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
 
   <aside class="card profile-summary">
     <div class="profile-avatar" aria-hidden="true">R</div>
-    <h2>Budi Setiawan</h2>
+    <h2>Raihan Nawawi</h2>
     <p>Pelanggan HydroFlow</p>
   </aside>
 </div>

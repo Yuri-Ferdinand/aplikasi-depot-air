@@ -146,60 +146,6 @@ include __DIR__ . '/../../includes/header-depot.php';
     </div>
   </div>
 
-  <!-- Bottom Section: Chart + Status -->
-  <div class="row g-3 mb-4">
-    <div class="col-lg-7">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="fw-bold mb-0">Penjualan Produk</h6>
-            <div class="btn-group btn-group-sm" role="group">
-              <button class="btn btn-outline-secondary btn-sm active" data-range="mingguan">Tangki</button>
-              <button class="btn btn-outline-secondary btn-sm" data-range="bulanan">Air Isi</button>
-              <button class="btn btn-outline-secondary btn-sm" data-range="tahunan">Botolan</button>
-            </div>
-          </div>
-          <div class="d-flex gap-3 mb-3">
-            <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> Galon</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#0ea5e9"></span> Gas</span>
-          </div>
-          <canvas id="salesChart" height="220"></canvas>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-lg-5">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="fw-bold mb-0">Status Pengiriman</h6>
-            <a href="/aplikasi-depot-air/pages/depot/data-pengiriman.php" class="text-primary text-decoration-none small">Lihat semua</a>
-          </div>
-
-          <div class="row g-3 mb-3">
-            <?php foreach ([
-              ['Diterima', 'status-diterima'],
-              ['Diproses', 'status-diproses'],
-              ['Dikirim',  'status-dikirim'],
-              ['Selesai',  'status-selesai'],
-            ] as [$st, $cls]): ?>
-            <div class="col-6 col-sm-3">
-              <div class="status-box <?= $cls ?> text-center p-3 rounded-3">
-                <h3 class="fw-bold mb-1"><?= $status_counts[$st] ?></h3>
-                <small><?= htmlspecialchars($st, ENT_QUOTES, 'UTF-8') ?></small>
-              </div>
-            </div>
-            <?php endforeach; ?>
-          </div>
-
-          <p class="text-muted small mb-0 text-center">
-            Total <?= $total_status ?> pesanan bulan ini
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
 <?php
 $extraScripts = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js'];
 $labelsJson = json_encode($bulan_labels);

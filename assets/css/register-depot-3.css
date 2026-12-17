@@ -421,3 +421,245 @@ body {
         text-align: center;
     }
 }
+
+.depot-auth-header {
+    width: 100%;
+    max-width: 940px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.depot-auth-header .auth-brand,
+.depot-auth-header .auth-login-link {
+    display: inline-flex;
+    align-items: center;
+    color: #334155;
+    text-decoration: none;
+}
+
+.depot-auth-header .auth-brand {
+    gap: 0.45rem;
+}
+
+.depot-auth-header .auth-brand span {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: #edf5fc;
+}
+
+.depot-auth-header .auth-login-link {
+    gap: 0.25rem;
+    color: #64748b;
+    font-size: 12.5px;
+}
+
+.depot-auth-header .auth-login-link b {
+    color: #2f74c0;
+}
+
+.depot-registration-heading {
+    width: 100%;
+    max-width: 940px;
+    margin: 0 0 16px;
+    text-align: center;
+}
+
+.depot-registration-heading > span {
+    color: #2f74c0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.depot-registration-heading h1 {
+    margin: 4px 0 2px;
+    color: #1f2a37;
+    font-size: 22px;
+}
+
+.depot-registration-heading p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.card-container {
+    border: 1px solid #e3e8ee;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(31, 42, 55, 0.07);
+}
+
+.sidebar-section {
+    width: 170px !important;
+    min-height: 590px;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #2f74c0, #5c9fe3);
+    padding: 28px 18px;
+}
+
+.water-icon-badge {
+    margin: 0 0 24px;
+}
+
+.steps-nav {
+    width: 100%;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+}
+
+.steps-nav::before {
+    content: "";
+    position: absolute;
+    top: 28px;
+    bottom: 28px;
+    left: 50%;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.32);
+    transform: translateX(-50%);
+}
+
+.step-card {
+    width: 32px;
+    height: 32px;
+    justify-content: center;
+    background: transparent !important;
+    padding: 0;
+}
+
+.step-card.active {
+    background: transparent;
+}
+
+.step-circle {
+    position: relative;
+    z-index: 1;
+    width: 32px;
+    height: 32px;
+}
+
+.step-info,
+.sidebar-title,
+.sidebar-desc,
+.important-box {
+    display: none;
+}
+
+.form-section {
+    width: calc(100% - 170px) !important;
+}
+
+.form-section {
+    padding: 36px 44px;
+}
+
+.form-control,
+.price-box {
+    min-height: 44px;
+}
+
+.form-actions {
+    border-top: 1px solid #edf0f4;
+    padding-top: 18px;
+}
+
+.registration-feedback {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #e4f6ec;
+    color: #1f7a4a;
+    font-size: 12.5px;
+}
+
+@media (max-width: 768px) {
+    body {
+        justify-content: flex-start;
+        padding: 18px 12px 32px;
+    }
+
+    .depot-auth-header {
+        min-height: 42px;
+    }
+
+    .depot-auth-header .auth-login-link {
+        max-width: 150px;
+        justify-content: flex-end;
+        text-align: right;
+    }
+
+    .depot-registration-heading {
+        margin-bottom: 12px;
+    }
+
+    .card-container {
+        min-height: 0;
+    }
+
+    .sidebar-section {
+        display: none;
+    }
+
+    .water-icon-badge,
+    .sidebar-title,
+    .sidebar-desc,
+    .important-box {
+        display: none;
+    }
+
+    .steps-nav {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+    }
+
+    .steps-nav::before {
+        top: 50%;
+        bottom: auto;
+        left: 12.5%;
+        right: 12.5%;
+        width: auto;
+        height: 2px;
+        transform: translateY(-50%);
+    }
+
+    .step-card {
+        min-width: 0;
+        justify-content: center;
+        background: transparent !important;
+        padding: 0;
+    }
+
+    .step-info {
+        align-items: center;
+    }
+
+    .step-name {
+        font-size: 10.5px;
+        line-height: 1.2;
+    }
+
+    .step-sub {
+        display: none;
+    }
+
+    .form-section {
+        padding: 28px 18px;
+    }
+
+    .form-header {
+        margin-bottom: 18px;
+    }
+
+    .form-actions {
+        gap: 10px;
+    }
+}

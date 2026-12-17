@@ -17,7 +17,7 @@ $footerScripts = $footerScripts ?? ['/aplikasi-depot-air/assets/js/auth.js'];
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <?php endif; ?>
     <?php foreach ($pageStylesheets as $stylesheet): ?>
-    <link rel="stylesheet" href="/aplikasi-depot-air/assets/<?= htmlspecialchars(ltrim($stylesheet, '/'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="/aplikasi-depot-air/assets/<?= htmlspecialchars(ltrim($stylesheet, '/'), ENT_QUOTES, 'UTF-8') ?>?v=20261217">
     <?php endforeach; ?>
 </head>
 <body class="<?= htmlspecialchars($bodyClass, ENT_QUOTES, 'UTF-8') ?>">

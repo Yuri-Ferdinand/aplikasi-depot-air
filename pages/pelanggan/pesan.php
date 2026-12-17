@@ -12,9 +12,18 @@ $metode = [
 ];
 
 $depot_list = [
-    'Depot Air Segar',
-    'Depot Tirta Murni',
-    'Depot Aqua Jaya',
+    [
+        'nama' => 'Depot Air Segar',
+        'whatsapp' => '6281234567890',
+    ],
+    [
+        'nama' => 'Depot Tirta Murni',
+        'whatsapp' => '6281287654321',
+    ],
+    [
+        'nama' => 'Depot Aqua Jaya',
+        'whatsapp' => '6281299988877',
+    ],
 ];
 
 $layanan = [
@@ -24,9 +33,21 @@ $layanan = [
 ];
 
 $depotParam = $_GET['depot'] ?? '';
-$depotNama  = (is_string($depotParam) && ctype_digit($depotParam) && isset($depot_list[(int)$depotParam]))
-    ? $depot_list[(int)$depotParam]
-    : null;
+$depotSource = '';
+$depotNama = null;
+$depotPhone = '';
+
+if ($depotParam === 'langganan') {
+    $depotSource = 'langganan';
+    $depotNama = 'Depot Langganan';
+} elseif (is_string($depotParam) && ctype_digit($depotParam) && isset($depot_list[(int)$depotParam])) {
+    $depotSource = 'hasil';
+    $depotNama = $depot_list[(int)$depotParam]['nama'];
+    $depotPhone = $depot_list[(int)$depotParam]['whatsapp'];
+} else {
+    header('Location: /aplikasi-depot-air/pages/pelanggan/pemesanan.php');
+    exit;
+}
 
 $pageTitle  = 'Buat Pesanan Isi Ulang';
 $layoutMode = 'wizard';
@@ -35,9 +56,20 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
 
 <div class="wiz-card">
   <h1>Buat Pesanan Isi Ulang</h1>
-  <?php if ($depotNama !== null): ?>
-    <p class="sub">Depot: <b><?= htmlspecialchars($depotNama, ENT_QUOTES, 'UTF-8') ?></b></p>
-  <?php endif; ?>
+  <section id="selectedDepot"
+           class="selected-depot"
+           data-depot-source="<?= htmlspecialchars($depotSource, ENT_QUOTES, 'UTF-8') ?>"
+           data-depot-name="<?= htmlspecialchars($depotNama, ENT_QUOTES, 'UTF-8') ?>"
+           data-depot-phone="<?= htmlspecialchars($depotPhone, ENT_QUOTES, 'UTF-8') ?>">
+    <div>
+      <span>Depot tujuan</span>
+      <b id="selectedDepotName"><?= htmlspecialchars($depotNama, ENT_QUOTES, 'UTF-8') ?></b>
+      <small id="selectedDepotPhone">
+        <?= $depotPhone !== '' ? htmlspecialchars($depotPhone, ENT_QUOTES, 'UTF-8') : 'Nomor tersimpan pada depot langganan' ?>
+      </small>
+    </div>
+    <a href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Ganti Depot</a>
+  </section>
 
   <ol class="stepper" id="stepper" aria-label="Langkah pemesanan">
     <li>1<span>Data Pengiriman</span></li><li class="line" aria-hidden="true"></li>

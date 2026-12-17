@@ -8,7 +8,19 @@ $pageStylesheets = [
 $useJakartaFont = true;
 include __DIR__ . '/../../includes/header-auth.php';
 ?>
-    <h1 class="page-title">Halaman Registrasi Pemilik Depot</h1>
+    <header class="auth-page-header depot-auth-header">
+        <a class="auth-brand" href="/aplikasi-depot-air/pages/landing.php" aria-label="Kembali ke beranda Hydro Flow">
+            <span aria-hidden="true">💧</span>
+            <b>Hydro Flow</b>
+        </a>
+        <a class="auth-login-link" href="login.php">Sudah punya akun? <b>Masuk</b></a>
+    </header>
+
+    <div class="auth-registration-heading depot-registration-heading">
+        <span>Registrasi Pemilik Depot</span>
+        <h1>Buat Akun Pemilik Depot</h1>
+        <p>Daftarkan depot Anda dan mulai terima pesanan.</p>
+    </div>
 
     <div class="card-container">
         <aside class="sidebar-section">
@@ -18,50 +30,72 @@ include __DIR__ . '/../../includes/header-auth.php';
                 </svg>
             </div>
 
-            <h2 class="sidebar-title">Daftarkan depot<br>Anda</h2>
-            <p class="sidebar-desc">Lengkapi data umum, lokasi, dan operasional depot untuk menjadi pemilik depot di Hydro Flow.</p>
-
             <nav class="steps-nav" aria-label="Tahap registrasi depot">
                 <div class="step-card active" data-depot-indicator="1" aria-current="step">
                     <span class="step-circle active">1</span>
-                    <span class="step-info">
-                        <span class="step-name">Informasi Depot</span>
-                        <span class="step-sub">Nama &amp; deskripsi depot</span>
-                    </span>
                 </div>
                 <div class="step-card" data-depot-indicator="2">
                     <span class="step-circle">2</span>
-                    <span class="step-info">
-                        <span class="step-name">Lokasi</span>
-                        <span class="step-sub">Alamat &amp; titik peta</span>
-                    </span>
                 </div>
                 <div class="step-card" data-depot-indicator="3">
                     <span class="step-circle">3</span>
-                    <span class="step-info">
-                        <span class="step-name">Operasional &amp; Harga</span>
-                        <span class="step-sub">Jam buka &amp; harga produk</span>
-                    </span>
+                </div>
+                <div class="step-card" data-depot-indicator="4">
+                    <span class="step-circle">4</span>
                 </div>
             </nav>
-
-            <div class="important-box">
-                <span class="important-title">Penting</span>
-                <p class="important-desc">Ini hanya pratinjau tampilan. Data depot tidak dikirim atau disimpan.</p>
-            </div>
         </aside>
 
         <form class="form-section depot-form" id="depotWizard" onsubmit="return false;">
             <section data-depot-step="1" aria-labelledby="step-title-1">
                 <div class="form-header">
-                    <h2 class="form-title" id="step-title-1" tabindex="-1">Informasi Depot</h2>
-                    <p class="form-subtitle">Lengkapi nama dan deskripsi depot Anda untuk memulai registrasi.</p>
+                    <h2 class="form-title" id="step-title-1" tabindex="-1">Akun Pemilik Depot</h2>
+                    <p class="form-subtitle">Buat akun untuk mengelola depot dan pesanan.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="nama_pemilik">Nama lengkap pemilik</label>
+                    <input type="text" id="nama_pemilik" name="nama_pemilik" class="form-control" maxlength="100" autocomplete="name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email_pemilik">Email</label>
+                    <input type="email" id="email_pemilik" name="email_pemilik" class="form-control" autocomplete="email" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="password_pemilik">Password</label>
+                        <input type="password" id="password_pemilik" name="password_pemilik" class="form-control" minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="konfirmasi_password">Konfirmasi password</label>
+                        <input type="password" id="konfirmasi_password" name="konfirmasi_password" class="form-control" autocomplete="new-password" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="login.php" class="btn-cancel">Batal</a>
+                    <button type="button" class="btn-next" data-depot-next>Lanjut</button>
+                </div>
+            </section>
+
+            <section data-depot-step="2" aria-labelledby="step-title-2" hidden>
+                <div class="form-header">
+                    <h2 class="form-title" id="step-title-2" tabindex="-1">Informasi Depot</h2>
+                    <p class="form-subtitle">Lengkapi nama, kontak, dan deskripsi depot Anda.</p>
                 </div>
 
                 <div class="form-group">
                     <label for="nama_depot">Nama depot</label>
-                    <input type="text" id="nama_depot" name="nama_depot" class="form-control" placeholder="mis. Depot Air Tirta Jaya">
+                    <input type="text" id="nama_depot" name="nama_depot" class="form-control" maxlength="100" placeholder="mis. Depot Air Tirta Jaya" required>
                     <span class="helper-text">Nama yang tampil di pencarian depot</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="no_whatsapp">Nomor WhatsApp depot</label>
+                    <input type="tel" id="no_whatsapp" name="no_whatsapp" class="form-control" inputmode="tel" pattern="[0-9]{10,15}" placeholder="6281234567890" required>
+                    <span class="helper-text">Gunakan format angka, tanpa spasi atau tanda hubung.</span>
                 </div>
 
                 <div class="form-group">
@@ -74,36 +108,36 @@ include __DIR__ . '/../../includes/header-auth.php';
                 </div>
 
                 <div class="form-actions">
-                    <a href="login.php" class="btn-cancel">Batal</a>
+                    <button type="button" class="btn-cancel" data-depot-prev>Kembali</button>
                     <button type="button" class="btn-next" data-depot-next>Lanjut</button>
                 </div>
             </section>
 
-            <section data-depot-step="2" aria-labelledby="step-title-2" hidden>
+            <section data-depot-step="3" aria-labelledby="step-title-3" hidden>
                 <div class="form-header">
-                    <h2 class="form-title" id="step-title-2" tabindex="-1">Lokasi Depot</h2>
+                    <h2 class="form-title" id="step-title-3" tabindex="-1">Lokasi Depot</h2>
                     <p class="form-subtitle">Tentukan alamat lengkap depot agar pelanggan lebih mudah menemukannya.</p>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label for="provinsi">Provinsi</label>
-                        <input type="text" id="provinsi" name="provinsi" class="form-control">
+                        <input type="text" id="provinsi" name="provinsi" class="form-control" required>
                     </div>
                     <div class="form-group flex-1">
                         <label for="kota">Kota / Kabupaten</label>
-                        <input type="text" id="kota" name="kota" class="form-control">
+                        <input type="text" id="kota" name="kota" class="form-control" required>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label for="kecamatan">Kecamatan</label>
-                        <input type="text" id="kecamatan" name="kecamatan" class="form-control">
+                        <input type="text" id="kecamatan" name="kecamatan" class="form-control" required>
                     </div>
                     <div class="form-group flex-1">
                         <label for="kelurahan">Kelurahan</label>
-                        <input type="text" id="kelurahan" name="kelurahan" class="form-control">
+                        <input type="text" id="kelurahan" name="kelurahan" class="form-control" required>
                     </div>
                 </div>
 
@@ -114,7 +148,7 @@ include __DIR__ . '/../../includes/header-auth.php';
                     </div>
                     <div class="form-group flex-1">
                         <label for="alamat_detail">Alamat detail depot</label>
-                        <textarea id="alamat_detail" name="alamat_detail" class="form-control textarea-detail" placeholder="Nama jalan, nomor bangunan / toko, patokan lokasi"></textarea>
+                        <textarea id="alamat_detail" name="alamat_detail" class="form-control textarea-detail" maxlength="255" placeholder="Nama jalan, nomor bangunan / toko, patokan lokasi" required></textarea>
                     </div>
                 </div>
 
@@ -124,10 +158,10 @@ include __DIR__ . '/../../includes/header-auth.php';
                 </div>
             </section>
 
-            <section data-depot-step="3" aria-labelledby="step-title-3" hidden>
+            <section data-depot-step="4" aria-labelledby="step-title-4" hidden>
                 <div class="form-header">
-                    <h2 class="form-title" id="step-title-3" tabindex="-1">Operasional &amp; Harga</h2>
-                    <p class="form-subtitle">Atur jam operasional dan harga produk depot Anda.</p>
+                    <h2 class="form-title" id="step-title-4" tabindex="-1">Operasional &amp; Harga</h2>
+                    <p class="form-subtitle">Atur jam operasional dan daftar harga produk depot Anda.</p>
                 </div>
 
                 <div class="schedule-section">
@@ -178,8 +212,9 @@ include __DIR__ . '/../../includes/header-auth.php';
 
                 <div class="form-actions">
                     <button type="button" class="btn-cancel" data-depot-prev>Kembali</button>
-                    <button type="button" class="btn-submit-depot">Daftar sebagai Pemilik Depot</button>
+                    <button type="submit" class="btn-submit-depot">Ajukan Registrasi Depot</button>
                 </div>
+                <p id="registrasiDepotFeedback" class="registration-feedback" role="status" hidden></p>
             </section>
         </form>
     </div>

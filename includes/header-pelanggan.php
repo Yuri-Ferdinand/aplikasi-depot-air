@@ -30,14 +30,15 @@ $closeMain = true;
       <span aria-hidden="true">💧</span><span><b>Hydro Flow</b><small>Area pelanggan</small></span>
     </a>
     <nav aria-label="Navigasi pelanggan">
-      <a class="<?= $activeMenu === 'dashboard' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Dashboard</a>
+      <a class="<?= $activeMenu === 'dashboard' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/dashboard.php">Dashboard</a>
       <a class="<?= $activeMenu === 'pemesanan' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Pemesanan</a>
       <a class="<?= $activeMenu === 'riwayat' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Riwayat</a>
+      <a class="<?= $activeMenu === 'pengingat' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/pengingat.php">Pengingat</a>
       <a class="<?= $activeMenu === 'profil' ? 'on' : '' ?>" href="/aplikasi-depot-air/pages/pelanggan/profil.php">Edit Profil</a>
     </nav>
   </aside>
   <main class="main">
     <div class="top">
-      <a class="user" href="/aplikasi-depot-air/pages/pelanggan/profil.php"><b>R</b>Budi Setiawan</a>
+      <a class="user" href="/aplikasi-depot-air/pages/pelanggan/profil.php"><b>R</b>Raihan Nawawi</a>
     </div>
 <?php endif; ?>
