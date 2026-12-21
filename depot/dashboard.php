@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('depot');
 // Nilai statis untuk tampilan demo.
 $pesanan_masuk    = 32;
 $belum_diproses   = 6;

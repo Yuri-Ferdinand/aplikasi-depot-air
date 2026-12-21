@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('pelanggan');
 $pageTitle = 'Dashboard';
 $activeMenu = 'dashboard';
 $layout = 'pelanggan';

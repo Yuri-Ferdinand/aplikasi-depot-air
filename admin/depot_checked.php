@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('admin');
 $verified_depots = [
     [
         'id' => 'DEP-012',

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('depot');
 $status_list = [
     ['label' => 'Baru', 'slug' => 'baru', 'color' => '#2563eb'],
     ['label' => 'Diproses', 'slug' => 'diproses', 'color' => '#d97706'],

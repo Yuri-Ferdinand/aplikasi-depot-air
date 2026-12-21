@@ -1,4 +1,64 @@
 <?php
+require_once __DIR__ . '/../includes/config.php';
+
+$error = '';
+$success = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $ownerName = trim($_POST['nama_pemilik'] ?? '');
+    $email = strtolower(trim($_POST['email_pemilik'] ?? ''));
+    $password = $_POST['password_pemilik'] ?? '';
+    $confirmation = $_POST['konfirmasi_password'] ?? '';
+    $depotName = trim($_POST['nama_depot'] ?? '');
+    $phone = preg_replace('/\D/', '', $_POST['no_whatsapp'] ?? '');
+    $description = trim($_POST['deskripsi'] ?? '');
+    $address = trim(implode(', ', array_filter([
+        $_POST['alamat_detail'] ?? '',
+        $_POST['rtrw'] ?? '',
+        $_POST['kelurahan'] ?? '',
+        $_POST['kecamatan'] ?? '',
+        $_POST['kota'] ?? '',
+        $_POST['provinsi'] ?? '',
+    ])));
+    $hours = ($_POST['jam_buka'] ?? '08:00') . ' - ' . ($_POST['jam_tutup'] ?? '20:00');
+
+    if (strlen($ownerName) < 3 || strlen($depotName) < 3) {
+        $error = 'Nama pemilik dan nama depot minimal 3 karakter.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Format email tidak valid.';
+    } elseif (strlen($password) < 8 || $password !== $confirmation) {
+        $error = 'Password minimal 8 karakter dan konfirmasi harus sama.';
+    } elseif (!preg_match('/^[0-9]{10,15}$/', $phone) || $address === '') {
+        $error = 'Nomor WhatsApp atau alamat depot tidak valid.';
+    } else {
+        mysqli_begin_transaction($conn);
+        try {
+            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role) VALUES (?, ?, ?, ?, ?, "depot")');
+            mysqli_stmt_bind_param($stmt, 'sssss', $ownerName, $email, $hashedPassword, $phone, $address);
+            mysqli_stmt_execute($stmt);
+            $ownerId = mysqli_insert_id($conn);
+
+            $stmt = mysqli_prepare($conn, 'INSERT INTO depots (owner_id, nama_depot, deskripsi, alamat, latitude, longitude, no_telepon, jam_operasional, foto_usaha, status_verifikasi) VALUES (?, ?, ?, ?, 0, 0, ?, ?, "", "menunggu")');
+            mysqli_stmt_bind_param($stmt, 'isssss', $ownerId, $depotName, $description, $address, $phone, $hours);
+            mysqli_stmt_execute($stmt);
+            $depotId = mysqli_insert_id($conn);
+
+            $galonPrice = (int) ($_POST['harga_galon'] ?? 5000);
+            $gasPrice = (int) ($_POST['harga_gas'] ?? 22000);
+            $stmt = mysqli_prepare($conn, 'INSERT INTO products (depot_id, jenis, nama_produk, harga) VALUES (?, "galon", "Isi Ulang Air 19L", ?), (?, "gas", "Gas LPG 3 kg", ?)');
+            mysqli_stmt_bind_param($stmt, 'iiii', $depotId, $galonPrice, $depotId, $gasPrice);
+            mysqli_stmt_execute($stmt);
+
+            mysqli_commit($conn);
+            $success = 'Registrasi depot berhasil diajukan. Menunggu persetujuan admin.';
+        } catch (mysqli_sql_exception $e) {
+            mysqli_rollback($conn);
+            $error = $e->getCode() === 1062 ? 'Email sudah digunakan.' : 'Registrasi depot gagal. Silakan coba lagi.';
+        }
+    }
+}
+
 $pageTitle = 'Registrasi Depot';
 $pageStylesheets = [
     'css/register-depot.css',
@@ -47,7 +107,7 @@ include __DIR__ . '/../layouts/header.php';
             </nav>
         </aside>
 
-        <form class="form-section depot-form" id="depotWizard" onsubmit="return false;">
+        <form class="form-section depot-form" id="depotWizard" method="post" novalidate>
             <section data-depot-step="1" aria-labelledby="step-title-1">
                 <div class="form-header">
                     <h2 class="form-title" id="step-title-1" tabindex="-1">Akun Pemilik Depot</h2>
@@ -215,6 +275,8 @@ include __DIR__ . '/../layouts/header.php';
                     <button type="button" class="btn-cancel" data-depot-prev>Kembali</button>
                     <button type="submit" class="btn-submit-depot">Ajukan Registrasi Depot</button>
                 </div>
+                <?php if ($error !== ''): ?><p class="registration-feedback" style="color:#b42318"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                <?php if ($success !== ''): ?><p class="registration-feedback success"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                 <p id="registrasiDepotFeedback" class="registration-feedback" role="status" hidden></p>
             </section>
         </form>

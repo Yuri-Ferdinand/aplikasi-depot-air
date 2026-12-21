@@ -36,7 +36,7 @@ $resolvedBodyClass = match ($layout) {
 
 $titleSuffix = $layout === 'admin' ? 'HydroFlow' : 'Hydro Flow';
 $sessionUser = function_exists('current_user') ? current_user() : null;
-$displayName = $sessionUser['nama'] ?? match ($layout) {
+$displayName = $sessionUser['nama'] ?? $_SESSION['name'] ?? match ($layout) {
     'admin' => 'Admin HydroFlow',
     'depot' => 'Pemilik Depot',
     default => 'Pelanggan',

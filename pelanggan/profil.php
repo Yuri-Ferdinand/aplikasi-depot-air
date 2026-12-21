@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('pelanggan');
 $pageTitle = 'Edit Profil';
 $activeMenu = 'profil';
 $layout = 'pelanggan';

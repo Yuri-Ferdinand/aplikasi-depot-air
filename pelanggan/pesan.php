@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('pelanggan');
 // Data demo katalog, depot, dan layanan untuk form wizard (frontend preview)
 $katalog = [
     'Galon Air' => ['Aqua (19L)' => 18000, 'Le Minerale (19L)' => 18000],

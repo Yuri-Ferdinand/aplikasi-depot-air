@@ -166,9 +166,8 @@ if (customerRegistrationForm) {
   });
 
   customerRegistrationForm.addEventListener('submit', event => {
-    event.preventDefault();
-
     if (!validateAccountDetails()) {
+      event.preventDefault();
       showRegistrationStep(1);
       return;
     }
@@ -178,6 +177,7 @@ if (customerRegistrationForm) {
     );
 
     if (invalidField) {
+      event.preventDefault();
       const step = invalidField.closest('[data-s]');
       if (step) {
         showRegistrationStep(Number(step.dataset.s));
@@ -186,11 +186,6 @@ if (customerRegistrationForm) {
       return;
     }
 
-    const feedback = document.getElementById('registrasiPelangganFeedback');
-    feedback.textContent =
-      'Data registrasi pelanggan siap dikirim. Menunggu integrasi backend.';
-    feedback.className = 'registration-feedback success';
-    feedback.hidden = false;
   });
 
   document.getElementById('kembali').addEventListener('click', () => {
@@ -284,8 +279,6 @@ if (depotRegistrationWizard) {
   });
 
   depotRegistrationWizard.addEventListener('submit', event => {
-    event.preventDefault();
-
     const invalidField = [...depotRegistrationWizard.elements].find(
       field => field.willValidate && !field.checkValidity()
     );
@@ -300,11 +293,6 @@ if (depotRegistrationWizard) {
       return;
     }
 
-    const feedback = document.getElementById('registrasiDepotFeedback');
-    feedback.textContent =
-      'Pengajuan registrasi depot siap dikirim. Menunggu integrasi backend.';
-    feedback.className = 'registration-feedback success';
-    feedback.hidden = false;
   });
 
   depotDescription.addEventListener('input', updateDescriptionCharacterCount);

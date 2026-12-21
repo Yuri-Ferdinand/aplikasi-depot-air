@@ -1,4 +1,48 @@
 <?php
+require_once __DIR__ . '/../includes/config.php';
+
+$error = '';
+$success = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $name = trim($_POST['nama_lengkap'] ?? '');
+    $email = strtolower(trim($_POST['email'] ?? ''));
+    $password = $_POST['password'] ?? '';
+    $confirmation = $_POST['konfirmasi'] ?? '';
+    $phone = preg_replace('/\D/', '', $_POST['hp'] ?? '');
+    $address = trim(implode(', ', array_filter([
+        $_POST['alamat'] ?? '',
+        $_POST['rt'] ?? '',
+        $_POST['kel'] ?? '',
+        $_POST['kec'] ?? '',
+        $_POST['kota'] ?? '',
+        $_POST['prov'] ?? '',
+    ])));
+
+    if (strlen($name) < 3) {
+        $error = 'Nama lengkap minimal 3 karakter.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Format email tidak valid.';
+    } elseif (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $password)) {
+        $error = 'Password minimal 8 karakter dan memuat huruf serta angka.';
+    } elseif ($password !== $confirmation) {
+        $error = 'Konfirmasi password tidak sama.';
+    } elseif (!preg_match('/^[0-9]{10,15}$/', $phone)) {
+        $error = 'Nomor WhatsApp / HP tidak valid.';
+    } else {
+        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role) VALUES (?, ?, ?, ?, ?, "pelanggan")');
+        mysqli_stmt_bind_param($stmt, 'sssss', $name, $email, $hashedPassword, $phone, $address);
+
+        try {
+            mysqli_stmt_execute($stmt);
+            $success = 'Akun pelanggan berhasil dibuat. Silakan login.';
+        } catch (mysqli_sql_exception $e) {
+            $error = $e->getCode() === 1062 ? 'Email sudah digunakan.' : 'Registrasi gagal. Silakan coba lagi.';
+        }
+    }
+}
+
 $pageTitle = 'Registrasi Pengguna';
 $layout = 'auth';
 $bodyClass = 'reg';
@@ -28,7 +72,7 @@ include __DIR__ . '/../layouts/header.php';
     </ol>
   </aside>
 
-  <form id="reg" class="reg-form" novalidate>
+  <form id="reg" class="reg-form" method="post" novalidate>
     <ol class="st">
       <li class="on"><i>1</i> Informasi Akun</li>
       <li class="ln"></li>
@@ -36,6 +80,8 @@ include __DIR__ . '/../layouts/header.php';
     </ol>
 
     <ul class="msg bad" id="regErr" role="alert" hidden></ul>
+    <?php if ($error !== ''): ?><p class="registration-feedback" style="color:#b42318"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+    <?php if ($success !== ''): ?><p class="registration-feedback success"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 
     <section data-s="1">
       <h2 class="registration-section-title">Informasi Akun</h2>

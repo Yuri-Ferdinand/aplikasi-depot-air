@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('depot');
 $pageTitle = 'Edit Profil Depot';
 $layout = 'depot';
 $activeMenu = 'profil';

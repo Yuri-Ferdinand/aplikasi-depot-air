@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/init_session.php';
+require_login('admin');
 $users = [
     ['id' => 'USR-101', 'nama' => 'Budi Santoso', 'email' => 'budi@example.com', 'hp' => '6281234567890', 'role' => 'pelanggan', 'tanggal' => '10 Mei 2026', 'status' => 'aktif'],
     ['id' => 'USR-102', 'nama' => 'Siti Khoiriya', 'email' => 'siti@example.com', 'hp' => '6281287654321', 'role' => 'pelanggan', 'tanggal' => '09 Mei 2026', 'status' => 'aktif'],
