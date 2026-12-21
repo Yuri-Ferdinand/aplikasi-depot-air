@@ -27,8 +27,9 @@ $pending_depots = [
 ];
 
 $pageTitle = 'Persetujuan Depot';
+$layout = 'admin';
 $activeMenu = 'dashboard';
-include __DIR__ . '/../../includes/header-admin.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="admin-banner">
@@ -168,4 +169,4 @@ include __DIR__ . '/../../includes/header-admin.php';
   </div>
 </div>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

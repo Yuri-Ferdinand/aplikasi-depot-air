@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Pemesanan';
 $activeMenu = 'pemesanan';
-$layoutMode = 'app';
+$layout = 'pelanggan';
 
 $depotResults = [
     [
@@ -33,7 +33,7 @@ $depotResults = [
     ],
 ];
 
-include __DIR__ . '/../../includes/header-pelanggan.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="banner">
@@ -147,4 +147,4 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
   <a id="linkPesan" class="btn" href="#" hidden>Lanjut ke Formulir Pemesanan</a>
 </section>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

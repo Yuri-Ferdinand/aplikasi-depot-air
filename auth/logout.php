@@ -17,5 +17,5 @@ if (ini_get('session.use_cookies')) {
 }
 
 session_destroy();
-header('Location: /aplikasi-depot-air/pages/auth/login.php');
+header('Location: /aplikasi-depot-air/auth/login.php');
 exit;

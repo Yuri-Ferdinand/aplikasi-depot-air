@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Dashboard';
 $activeMenu = 'dashboard';
-$layoutMode = 'app';
+$layout = 'pelanggan';
 
 $recentOrders = [
     [
@@ -36,7 +36,7 @@ $notifications = [
     ['tipe' => 'Pesanan', 'pesan' => 'Pesanan WP-10006 sedang dalam perjalanan.', 'waktu' => 'Kemarin'],
 ];
 
-include __DIR__ . '/../../includes/header-pelanggan.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="customer-dashboard-banner">
@@ -45,7 +45,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
     <h1>Raihan Nawawi</h1>
     <p>Apa yang ingin Anda pesan hari ini?</p>
   </div>
-  <a class="btn" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Pesan Sekarang</a>
+  <a class="btn" href="/aplikasi-depot-air/pelanggan/pemesanan.php">Pesan Sekarang</a>
 </section>
 
 <section class="customer-stat-grid" aria-label="Ringkasan pesanan">
@@ -86,7 +86,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
         <span class="dashboard-eyebrow">Pesanan aktif</span>
         <h2>Pesanan Terbaru</h2>
       </div>
-      <a href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Lihat semua</a>
+      <a href="/aplikasi-depot-air/pelanggan/riwayat.php">Lihat semua</a>
     </div>
 
     <div class="active-order-summary">
@@ -113,7 +113,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
         <small>Estimasi</small>
         <b>30–60 menit</b>
       </div>
-      <a class="btn-out" href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Lihat Detail</a>
+      <a class="btn-out" href="/aplikasi-depot-air/pelanggan/riwayat.php">Lihat Detail</a>
     </div>
   </article>
 
@@ -130,7 +130,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
     <p>Jl. Pelita Batam Centre Blok A2</p>
     <span class="badge ok">Terdaftar di Hydro Flow</span>
 
-    <a class="btn" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php?mode=langganan">Pesan dari Depot Ini</a>
+    <a class="btn" href="/aplikasi-depot-air/pelanggan/pemesanan.php?mode=langganan">Pesan dari Depot Ini</a>
   </article>
 </section>
 
@@ -141,7 +141,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
         <span class="dashboard-eyebrow">Aktivitas terbaru</span>
         <h2>Pesanan Terakhir</h2>
       </div>
-      <a href="/aplikasi-depot-air/pages/pelanggan/riwayat.php">Lihat riwayat</a>
+      <a href="/aplikasi-depot-air/pelanggan/riwayat.php">Lihat riwayat</a>
     </div>
 
     <div class="table-wrap dashboard-order-table">
@@ -185,7 +185,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
           <span class="dashboard-eyebrow">Kebutuhan Anda</span>
           <h2>Pengingat Stok</h2>
         </div>
-        <a href="/aplikasi-depot-air/pages/pelanggan/pengingat.php">Atur</a>
+        <a href="/aplikasi-depot-air/pelanggan/pengingat.php">Atur</a>
       </div>
 
       <div class="dashboard-stock-row">
@@ -227,4 +227,4 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
   </div>
 </section>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

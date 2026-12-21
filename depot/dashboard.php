@@ -27,8 +27,9 @@ $data_tangki  = [20, 15, 30, 25, 35, 55, 45, 60, 50, 40, 55, 0];
 $data_air_isi = [10, 8, 15, 12, 18, 30, 22, 35, 28, 20, 28, 0];
 
 $pageTitle = 'Dashboard Depot';
+$layout = 'depot';
 $activeMenu = 'dashboard';
-include __DIR__ . '/../../includes/header-depot.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
   <!-- Banner -->
@@ -229,5 +230,5 @@ if (salesChartCanvas) {
   });
 }
 JS;
-include __DIR__ . '/../../includes/footer.php';
+include __DIR__ . '/../layouts/footer.php';
 ?>

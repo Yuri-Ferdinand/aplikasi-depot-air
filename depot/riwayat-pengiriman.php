@@ -92,9 +92,10 @@ $riwayat = [
 ];
 
 $pageTitle  = 'Riwayat Pengiriman';
+$layout     = 'depot';
 $activeMenu = 'riwayat';
 $pageCss    = 'riwayat-pengiriman.css';
-include __DIR__ . '/../../includes/header-depot.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
   <!-- Banner -->
@@ -327,5 +328,5 @@ document.getElementById('btnEkspor')?.addEventListener('click', () => {
   alert('Fitur ekspor akan segera tersedia.');
 });
 JS;
-include __DIR__ . '/../../includes/footer.php';
+include __DIR__ . '/../layouts/footer.php';
 ?>

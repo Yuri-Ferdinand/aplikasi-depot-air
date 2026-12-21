@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Pengingat';
 $activeMenu = 'pengingat';
-$layoutMode = 'app';
+$layout = 'pelanggan';
 
 $pengingatHistory = [
     [
@@ -81,7 +81,7 @@ if (reminderForm) {
 }
 JS;
 
-include __DIR__ . '/../../includes/header-pelanggan.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="banner reminder-banner">
@@ -218,9 +218,9 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
     <p>Pesan sebelum stok habis untuk tetap mendapatkan air bersih.</p>
   </div>
   <div>
-    <a class="btn-out" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Cari Depot</a>
-    <a class="btn" href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Pesan Sekarang</a>
+    <a class="btn-out" href="/aplikasi-depot-air/pelanggan/pemesanan.php">Cari Depot</a>
+    <a class="btn" href="/aplikasi-depot-air/pelanggan/pemesanan.php">Pesan Sekarang</a>
   </div>
 </section>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

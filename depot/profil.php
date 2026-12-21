@@ -1,8 +1,9 @@
 <?php
 $pageTitle = 'Edit Profil Depot';
+$layout = 'depot';
 $activeMenu = 'profil';
 $extraScripts = ['/aplikasi-depot-air/assets/js/app.js'];
-include __DIR__ . '/../../includes/header-depot.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="banner-depot profile-banner mb-4">
@@ -125,4 +126,4 @@ include __DIR__ . '/../../includes/header-depot.php';
   </aside>
 </div>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

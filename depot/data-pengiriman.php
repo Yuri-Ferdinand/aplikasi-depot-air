@@ -75,9 +75,10 @@ $status_counts = ['Baru' => 2, 'Diproses' => 1, 'Dalam Pengiriman' => 1, 'Selesa
 $total_pengiriman = 6;
 
 $pageTitle  = 'Data Pengiriman';
+$layout     = 'depot';
 $activeMenu = 'pengiriman';
 $pageCss    = 'data-pengiriman.css';
-include __DIR__ . '/../../includes/header-depot.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
   <!-- Banner -->
@@ -315,5 +316,5 @@ function updateDeliveryFilterCounts() {
   });
 }
 JS;
-include __DIR__ . '/../../includes/footer.php';
+include __DIR__ . '/../layouts/footer.php';
 ?>

@@ -45,13 +45,13 @@ if ($depotParam === 'langganan') {
     $depotNama = $depot_list[(int)$depotParam]['nama'];
     $depotPhone = $depot_list[(int)$depotParam]['whatsapp'];
 } else {
-    header('Location: /aplikasi-depot-air/pages/pelanggan/pemesanan.php');
+    header('Location: /aplikasi-depot-air/pelanggan/pemesanan.php');
     exit;
 }
 
 $pageTitle  = 'Buat Pesanan Isi Ulang';
-$layoutMode = 'wizard';
-include __DIR__ . '/../../includes/header-pelanggan.php';
+$layout     = 'wizard';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <div class="wiz-card">
@@ -68,7 +68,7 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
         <?= $depotPhone !== '' ? htmlspecialchars($depotPhone, ENT_QUOTES, 'UTF-8') : 'Nomor tersimpan pada depot langganan' ?>
       </small>
     </div>
-    <a href="/aplikasi-depot-air/pages/pelanggan/pemesanan.php">Ganti Depot</a>
+    <a href="/aplikasi-depot-air/pelanggan/pemesanan.php">Ganti Depot</a>
   </section>
 
   <ol class="stepper" id="stepper" aria-label="Langkah pemesanan">
@@ -190,4 +190,4 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
 
 <script type="application/json" id="katalog"><?= json_encode($katalog, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

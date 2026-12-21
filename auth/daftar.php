@@ -1,15 +1,16 @@
 <?php
 $pageTitle = 'Registrasi Pengguna';
+$layout = 'auth';
 $bodyClass = 'reg';
-include __DIR__ . '/../../includes/header-auth.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <header class="auth-page-header">
-  <a class="auth-brand" href="/aplikasi-depot-air/pages/landing.php" aria-label="Kembali ke beranda Hydro Flow">
+  <a class="auth-brand" href="/aplikasi-depot-air/landing.php" aria-label="Kembali ke beranda Hydro Flow">
     <span aria-hidden="true">💧</span>
     <b>Hydro Flow</b>
   </a>
-  <a class="auth-login-link" href="/aplikasi-depot-air/pages/auth/login.php">Sudah punya akun? <b>Masuk</b></a>
+  <a class="auth-login-link" href="/aplikasi-depot-air/auth/login.php">Sudah punya akun? <b>Masuk</b></a>
 </header>
 
 <div class="auth-registration-heading">
@@ -104,5 +105,5 @@ include __DIR__ . '/../../includes/header-auth.php';
     </section>
   </form>
 </div>
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>
 

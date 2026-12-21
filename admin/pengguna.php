@@ -7,8 +7,9 @@ $users = [
 ];
 
 $pageTitle = 'Pengguna';
+$layout = 'admin';
 $activeMenu = 'pengguna';
-include __DIR__ . '/../../includes/header-admin.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="admin-banner">
@@ -98,4 +99,4 @@ include __DIR__ . '/../../includes/header-admin.php';
   <p class="admin-empty" id="adminEmpty" hidden>Tidak ada pengguna yang cocok.</p>
 </section>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

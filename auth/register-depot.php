@@ -5,11 +5,12 @@ $pageStylesheets = [
     'css/register-depot-2.css',
     'css/register-depot-3.css',
 ];
+$layout = 'auth';
 $useJakartaFont = true;
-include __DIR__ . '/../../includes/header-auth.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
     <header class="auth-page-header depot-auth-header">
-        <a class="auth-brand" href="/aplikasi-depot-air/pages/landing.php" aria-label="Kembali ke beranda Hydro Flow">
+        <a class="auth-brand" href="/aplikasi-depot-air/landing.php" aria-label="Kembali ke beranda Hydro Flow">
             <span aria-hidden="true">💧</span>
             <b>Hydro Flow</b>
         </a>
@@ -219,4 +220,4 @@ include __DIR__ . '/../../includes/header-auth.php';
         </form>
     </div>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

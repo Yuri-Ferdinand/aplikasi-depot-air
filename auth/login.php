@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Login';
-include __DIR__ . '/../../includes/header-auth.php';
+$layout = 'auth';
+include __DIR__ . '/../layouts/header.php';
 ?>
 <div class="split">
   <div class="water" aria-hidden="true"></div>
@@ -17,11 +18,11 @@ include __DIR__ . '/../../includes/header-auth.php';
 
       <button type="button" class="btn">Login</button>
 
-      <p class="c">Belum punya akun? <a href="/aplikasi-depot-air/pages/auth/daftar.php">Daftar Akun</a></p>
-      <p class="c"><a href="/aplikasi-depot-air/pages/auth/register-depot.php">Daftar sebagai pemilik depot</a></p>
+      <p class="c">Belum punya akun? <a href="/aplikasi-depot-air/auth/daftar.php">Daftar Akun</a></p>
+      <p class="c"><a href="/aplikasi-depot-air/auth/register-depot.php">Daftar sebagai pemilik depot</a></p>
       <hr>
       <p class="c small">©Aplikasi Pengelolaan Depot Air - 2026</p>
     </form>
   </main>
 </div>
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

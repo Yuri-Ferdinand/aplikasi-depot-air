@@ -1,6 +1,7 @@
 <?php
 $pageTitle = 'Beranda';
-include __DIR__ . '/../includes/header-landing.php';
+$layout = 'landing';
+include __DIR__ . '/layouts/header.php';
 ?>
 
 <section class="hero">
@@ -36,9 +37,9 @@ include __DIR__ . '/../includes/header-landing.php';
 
     <div class="cta">
       <b>Siap mulai?</b>
-      <a class="btn-pill" href="/aplikasi-depot-air/pages/auth/login.php">Login Sekarang</a>
+      <a class="btn-pill" href="/aplikasi-depot-air/auth/login.php">Login Sekarang</a>
     </div>
   </div>
 </section>
 
-<?php include __DIR__ . '/../includes/footer-landing.php'; ?>
+<?php include __DIR__ . '/layouts/footer.php'; ?>

@@ -1,8 +1,8 @@
 <?php
 $pageTitle = 'Edit Profil';
 $activeMenu = 'profil';
-$layoutMode = 'app';
-include __DIR__ . '/../../includes/header-pelanggan.php';
+$layout = 'pelanggan';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="banner">
@@ -61,4 +61,4 @@ include __DIR__ . '/../../includes/header-pelanggan.php';
   </aside>
 </div>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>

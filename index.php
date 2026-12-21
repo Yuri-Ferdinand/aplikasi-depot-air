@@ -1,1 +1,1 @@
-<?php include __DIR__ . '/pages/landing.php'; ?>
+<?php include __DIR__ . '/landing.php'; ?>

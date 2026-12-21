@@ -73,8 +73,9 @@ $verified_depots = [
 ];
 
 $pageTitle = 'Depot Terverifikasi';
+$layout = 'admin';
 $activeMenu = 'depot-terverifikasi';
-include __DIR__ . '/../../includes/header-admin.php';
+include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="admin-banner">
@@ -201,4 +202,4 @@ include __DIR__ . '/../../includes/header-admin.php';
   </div>
 </div>
 
-<?php include __DIR__ . '/../../includes/footer.php'; ?>
+<?php include __DIR__ . '/../layouts/footer.php'; ?>
