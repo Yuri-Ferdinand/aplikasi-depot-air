@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('depot');
+// ================================
+// TODO BACKEND — Data pengiriman depot
+// ================================
+//
+// 1. Ambil pesanan milik depot pemilik login dari pesanan dan pesanan_item.
+//
+// 2. Tambahkan pencarian, filter status, dan pagination.
+//
+// 3. Buat endpoint PATCH /api/pesanan/{id}/status untuk mengubah status pesanan.
+//
+// 4. Validasi pemilik depot, status berikutnya, dan riwayat perubahan status.
+//
+// 5. Status yang disarankan: diterima, diproses, dikirim, selesai, dibatalkan.
+//
+// Pengujian:
+//
+// 6. Uji ubah status milik sendiri, status orang lain ditolak, status urutan tidak valid, dan pencarian.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $status_list = [
     ['label' => 'Baru', 'slug' => 'baru', 'color' => '#2563eb'],
     ['label' => 'Diproses', 'slug' => 'diproses', 'color' => '#d97706'],

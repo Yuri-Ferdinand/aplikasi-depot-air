@@ -1,4 +1,21 @@
 <?php
+// ================================
+// TODO BACKEND — Layout footer dan script
+// ================================
+//
+// 1. Pastikan daftar script footer hanya berasal dari server, bukan request pengguna.
+//
+// 2. Gabungkan script tambahan dan inlineScript yang memang diperlukan halaman.
+//
+// 3. Hindari mengeksekusi string JavaScript yang berasal langsung dari database tanpa escape.
+//
+// Pengujian:
+//
+// 4. Uji script default setiap layout, extraScripts, inlineScript, dan karakter HTML berbahaya.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $layout = $layout ?? '';
 $baseUrl = defined('APP_BASE_URL') ? APP_BASE_URL : '/aplikasi-depot-air';
 $footerScripts = $footerScripts ?? [];

@@ -1,4 +1,21 @@
 <?php
+// ================================
+// TODO BACKEND — Halaman beranda
+// ================================
+//
+// 1. Tambahkan data publik yang benar-benar dinamis hanya jika dibutuhkan.
+//
+// 2. Pastikan pencarian dan login mengarah ke endpoint serta halaman autentikasi yang benar.
+//
+// 3. Hindari menampilkan angka, jumlah depot, atau status yang belum berasal dari database.
+//
+// Pengujian:
+//
+// 4. Uji halaman publik tanpa session dan pastikan tautan login tetap benar.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pageTitle = 'Beranda';
 $layout = 'landing';
 include __DIR__ . '/layouts/header.php';

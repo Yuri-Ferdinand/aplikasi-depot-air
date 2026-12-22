@@ -1,4 +1,27 @@
 <?php
+// ================================
+// TODO BACKEND — Navigasi berdasarkan role
+// ================================
+//
+// 1. Pastikan layout admin, depot, dan pelanggan hanya berasal dari session yang sudah divalidasi.
+//
+// 2. Buat $sidebarMenus dari role pengguna, bukan nilai yang dikirim melalui request.
+//
+// 3. Sorot $activeMenu sesuai halaman yang memang sedang dibuka.
+//
+// 4. Lindungi semua tautan dengan require_login() pada halaman tujuan.
+//
+// Pengujian:
+//
+// 5. Uji pelanggan tidak melihat menu admin/depot.
+//
+// 6. Uji depot tidak melihat menu pelanggan/admin.
+//
+// 7. Uji halaman tanpa login.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $baseUrl = defined('APP_BASE_URL') ? APP_BASE_URL : '/aplikasi-depot-air';
 $layout = $layout ?? '';
 $activeMenu = $activeMenu ?? '';

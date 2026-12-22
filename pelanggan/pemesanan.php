@@ -1,6 +1,32 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('pelanggan');
+// ================================
+// TODO BACKEND — Pemilihan depot
+// ================================
+//
+// 1. Ganti $depotResults demo dengan GET /api/depot-langganan dan POST /api/depot-terdekat.
+//
+// 2. POST /api/depot-langganan menerima nama_depot dan nomor_whatsapp.
+//    Validasi nama dan nomor, normalisasi nomor ke format 62, lalu simpan ke depot_langganan.
+//
+// 3. POST /api/depot-terdekat menerima latitude, longitude, dan radius_km maksimal 3.
+//
+// 4. Gabungkan hasil depots dan Overpass, hapus duplikat, lalu urutkan berdasarkan jarak.
+//
+// 5. POST /api/depot/konfirmasi memvalidasi depot database atau data OSM yang dikonfirmasi.
+//
+// 6. Untuk depot OSM, jangan dianggap terverifikasi sampai nama dan WhatsApp dikonfirmasi.
+//
+// Pengujian:
+//
+// 7. Uji depot tersimpan.
+//
+// 8. Uji lokasi ditolak, radius lebih dari 3 km, duplikat, dan OSM tanpa WhatsApp.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pageTitle = 'Pemesanan';
 $activeMenu = 'pemesanan';
 $layout = 'pelanggan';

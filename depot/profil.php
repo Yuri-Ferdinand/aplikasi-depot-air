@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('depot');
+// ================================
+// TODO BACKEND — Profil depot
+// ================================
+//
+// 1. Ambil depots berdasarkan owner_id session user_id.
+//
+// 2. Validasi nama, deskripsi, alamat, nomor, jam buka/tutup, status tutup sementara, foto, dan QRIS.
+//
+// 3. Upload foto/QRIS dengan ekstensi JPG/PNG, batas 2 MB, nama acak, dan pencegahan path traversal.
+//
+// 4. Simpan perubahan melalui transaksi dan pertahankan status_verifikasi yang sudah ada.
+//
+// 5. Ganti nama, alamat, nomor, status, dan nilai form demo dengan data database.
+//
+// Pengujian:
+//
+// 6. Uji upload valid, tipe salah, ukuran besar, pemilik salah, dan perubahan profil dengan verifikasi tetap.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pageTitle = 'Edit Profil Depot';
 $layout = 'depot';
 $activeMenu = 'profil';

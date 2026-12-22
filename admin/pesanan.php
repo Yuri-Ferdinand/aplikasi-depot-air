@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('admin');
+// ================================
+// TODO BACKEND — Manajemen pesanan admin
+// ================================
+//
+// 1. Ambil pesanan beserta pelanggan dan depot dengan pencarian, filter, dan pagination.
+//
+// 2. Tambahkan detail pesanan, pesanan_item, status, pembayaran, dan riwayat perubahan.
+//
+// 3. Batasi perubahan status sesuai aturan operasional dan gunakan endpoint admin khusus.
+//
+// 4. Ganti seluruh data demo dengan query database.
+//
+// 5. Catat tindakan admin untuk proses audit.
+//
+// Pengujian:
+//
+// 6. Uji pesanan lintas depot, status tidak valid, detail ada/tidak ada, dan akses non-admin.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $orders = [
     [
         'kode' => 'PSN-1042',

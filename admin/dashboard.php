@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('admin');
+// ================================
+// TODO BACKEND — Approval depot
+// ================================
+//
+// 1. Ambil pengajuan depots dan owner users yang status_verifikasinya menunggu/disetujui/ditolak.
+//
+// 2. Ganti data $pending_depots dengan query database.
+//
+// 3. Buat POST/PUT untuk setujui atau tolak dengan alasan penolakan opsional.
+//
+// 4. Gunakan transaksi dan catat admin yang melakukan persetujuan serta waktu perubahan.
+//
+// 5. Hanya role admin yang boleh mengubah status_verifikasi.
+//
+// Pengujian:
+//
+// 6. Uji setujui pengajuan, tolak pengajuan, token CSRF salah, non-admin ditolak, dan aksi ganda.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pending_depots = [
     [
         'id' => 'USR-001',

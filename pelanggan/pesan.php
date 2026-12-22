@@ -1,6 +1,35 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('pelanggan');
+// ================================
+// TODO BACKEND — Penyiapan pesanan
+// ================================
+//
+// 1. Pastikan halaman hanya dapat diakses oleh pelanggan yang login.
+//
+// 2. Terima POST /api/pesanan/siapkan dengan depot, penerima, alamat, items, catatan, dan pembayaran.
+//
+// 3. Validasi session pelanggan, seluruh field wajib, nomor WhatsApp, jumlah item, dan metode pembayaran.
+//
+// 4. Untuk depot terdaftar, ambil harga dari tabel products dan abaikan harga yang dikirim frontend.
+//
+// 5. Hitung ulang subtotal dan total pesanan di server.
+//
+// 6. Buat teks pesan WhatsApp dan URL wa.me.
+//
+// 7. Simpan pesanan status "disiapkan" beserta pesanan_item dalam satu transaksi.
+//
+// 8. Kembalikan pesanan_id, status, total, pesan_whatsapp, dan wa_url sebagai response JSON.
+//
+// 9. Jangan menampilkan status Pesanan terkirim sebelum pelanggan menekan Kirim pada WhatsApp.
+//
+// Pengujian:
+//
+// 10. Uji harga palsu, jumlah nol, depot OSM manual, nomor invalid, dan depot database normal.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 // Data demo katalog, depot, dan layanan untuk form wizard (frontend preview)
 $katalog = [
     'Galon Air' => ['Aqua (19L)' => 18000, 'Le Minerale (19L)' => 18000],

@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('pelanggan');
+// ================================
+// TODO BACKEND — Pengingat stok
+// ================================
+//
+// 1. Buat tabel pengingat berisi pelanggan, jenis, jumlah, frekuensi, mode, saluran, dan waktu.
+//
+// 2. GET mengambil pengingat, riwayat, dan ringkasan stok milik pelanggan login.
+//
+// 3. POST/PUT menyimpan pengaturan manual atau otomatis setelah validasi.
+//
+// 4. Ganti $pengingatHistory dan seluruh penyimpanan JavaScript dengan API database.
+//
+// Pengujian:
+//
+// 5. Uji nilai nol, frekuensi tidak valid, pengingat duplikat, dan data pelanggan berbeda.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pageTitle = 'Pengingat';
 $activeMenu = 'pengingat';
 $layout = 'pelanggan';

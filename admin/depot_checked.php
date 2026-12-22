@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('admin');
+// ================================
+// TODO BACKEND — Pemeriksaan depot terdaftar
+// ================================
+//
+// 1. Ambil seluruh depots beserta owner, status verifikasi, status operasional, produk, dan koordinat.
+//
+// 2. Tambahkan pencarian, filter status, pagination, detail, dan perubahan status operasional.
+//
+// 3. Pisahkan data verifikasi admin dari status buka/tutup depot.
+//
+// 4. Jangan mengubah status verifikasi berdasarkan status operasional.
+//
+// Pengujian:
+//
+// 5. Uji depot menunggu, buka/tutup, tanpa produk, koordinat kosong, dan akses non-admin.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $verified_depots = [
     [
         'id' => 'DEP-012',

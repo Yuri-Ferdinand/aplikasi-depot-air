@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('pelanggan');
+// ================================
+// TODO BACKEND — Riwayat pesanan pelanggan
+// ================================
+//
+// 1. Buat GET /api/pesanan-saya dengan filter pencarian, status, produk, dan pagination.
+//
+// 2. Ambil pesanan dan pesanan_item milik session user_id dari tabel database.
+//
+// 3. Batasi detail pesanan agar pelanggan tidak dapat membaca pesanan milik pengguna lain.
+//
+// 4. Gunakan status backend yang jelas dan jangan menampilkan "Terkirim" untuk status "disiapkan".
+//
+// Pengujian:
+//
+// 5. Uji filter kosong, pagination, data milik sendiri, dan percobaan akses pesanan orang lain.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 // Data demo riwayat pemesanan (frontend preview)
 $pesanan = [
     [

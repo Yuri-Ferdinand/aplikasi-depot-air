@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('depot');
+// ================================
+// TODO BACKEND — Riwayat pengiriman depot
+// ================================
+//
+// 1. Ambil pesanan selesai atau dibatalkan milik depot pemilik login.
+//
+// 2. Tambahkan filter status, tanggal, pencarian, pagination, dan total pendapatan.
+//
+// 3. Buat endpoint detail pesanan dan ekspor CSV hanya untuk pesanan milik depot tersebut.
+//
+// 4. Ganti $riwayat dan seluruh angka statis dengan data database.
+//
+// Pengujian:
+//
+// 5. Uji periode kosong, filter tanggal, ekspor, detail pesanan sendiri, dan data depot lain ditolak.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 // Data statis untuk tampilan demo.
 $riwayat = [
     [

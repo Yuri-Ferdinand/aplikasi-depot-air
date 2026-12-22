@@ -1,4 +1,23 @@
 <?php
+// ================================
+// TODO BACKEND — Layout header
+// ================================
+//
+// 1. Ambil nama pengguna dari session atau helper current_user() yang aman.
+//
+// 2. Pastikan judul, layout, stylesheet, dan role tidak dapat dimanipulasi request.
+//
+// 3. Gunakan escape output untuk nama, inisial, dan seluruh data session.
+//
+// 4. Navigasi admin/depot/pelanggan hanya ditampilkan sesuai role.
+//
+// Pengujian:
+//
+// 5. Uji session valid, session rusak, role salah, dan karakter HTML pada nama pengguna.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $layout = $layout ?? 'landing';
 $pageTitle = $pageTitle ?? 'Hydro Flow';
 $activeMenu = $activeMenu ?? '';

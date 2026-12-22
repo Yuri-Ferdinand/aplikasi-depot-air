@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('pelanggan');
+// ================================
+// TODO BACKEND — Profil pelanggan
+// ================================
+//
+// 1. Ambil users berdasarkan session user_id untuk mengisi form.
+//
+// 2. Terima PUT/PATCH nama, email, no_hp, alamat, dan password baru dengan validasi CSRF.
+//
+// 3. Pastikan email unik, nomor WhatsApp valid, dan password baru di-hash.
+//
+// 4. Simpan perubahan melalui prepared statement dan kirim feedback hanya setelah berhasil.
+//
+// Pengujian:
+//
+// 5. Uji password kosong, password berubah, email duplikat, nomor invalid, dan sesi bukan pemilik.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pageTitle = 'Edit Profil';
 $activeMenu = 'profil';
 $layout = 'pelanggan';

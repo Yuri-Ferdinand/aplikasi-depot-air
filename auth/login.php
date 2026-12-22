@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// ================================
+// TODO BACKEND — Halaman login
+// ================================
+//
+// 1. Pastikan request POST hanya menerima email dan password.
+//
+// 2. Cari users berdasarkan email dan pastikan kolom aktif bernilai aktif.
+//
+// 3. Cocokkan password menggunakan password_verify() terhadap kolom password.
+//
+// 4. Setelah berhasil, simpan user_id, name, email, dan role ke session.
+//
+// 5. Arahkan pelanggan ke /pelanggan/dashboard.php, depot ke /depot/dashboard.php, dan admin ke /admin/dashboard.php.
+//
+// Pengujian:
+//
+// 6. Uji email salah, password salah, akun nonaktif, akun valid, dan role yang berbeda.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

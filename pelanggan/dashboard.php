@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('pelanggan');
+// ================================
+// TODO BACKEND — Dashboard pelanggan
+// ================================
+//
+// 1. Ambil profil users berdasarkan session user_id.
+//
+// 2. Hitung pesanan aktif, selesai, dibatalkan, pengeluaran bulanan, dan pesanan terbaru.
+//
+// 3. Ambil depot langganan, pengingat stok, dan pemberitahuan dari database.
+//
+// 4. Ganti seluruh $recentOrders, $notifications, jumlah statis, dan nama demo.
+//
+// Pengujian:
+//
+// 5. Uji pelanggan tanpa pesanan, pesanan lintas bulan, depot kosong, dan pengingat kosong.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $pageTitle = 'Dashboard';
 $activeMenu = 'dashboard';
 $layout = 'pelanggan';

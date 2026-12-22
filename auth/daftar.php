@@ -1,6 +1,25 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// ================================
+// TODO BACKEND — Registrasi pelanggan
+// ================================
+//
+// 1. Validasi nama, email, password, konfirmasi password, nomor WhatsApp, dan alamat.
+//
+// 2. Pastikan password minimal 8 karakter memuat huruf dan angka, lalu hash.
+//
+// 3. Simpan users.role "pelanggan" melalui prepared statement.
+//
+// 4. Tangani email duplikat sebagai pesan yang ramah.
+//
+// Pengujian:
+//
+// 5. Uji nama pendek, email duplikat, password salah, nomor tidak valid, dan registrasi berhasil.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $error = '';
 $success = '';
 

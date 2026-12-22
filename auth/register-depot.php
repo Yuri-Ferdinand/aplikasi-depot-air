@@ -1,6 +1,29 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 
+// ================================
+// TODO BACKEND — Registrasi pemilik depot
+// ================================
+//
+// 1. Validasi data pemilik, depot, alamat, nomor WhatsApp, dan harga.
+//
+// 2. Buat transaksi agar users dan depots disimpan bersamaan.
+//
+// 3. INSERT users role "depot", lalu gunakan ID hasil insert sebagai owner_id depots.
+//
+// 4. INSERT depots dengan status_verifikasi "menunggu".
+//
+// 5. INSERT produk galon dan gas ke tabel products.
+//
+// 6. Rollback seluruh transaksi jika ada email duplikat atau query gagal.
+//
+// Pengujian:
+//
+// 7. Uji registrasi berhasil, email duplikat, alamat kosong, dan salah satu query gagal.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $error = '';
 $success = '';
 

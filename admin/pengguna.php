@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('admin');
+// ================================
+// TODO BACKEND — Manajemen pengguna
+// ================================
+//
+// 1. Ambil users berdasarkan role pelanggan dan depot dengan pencarian serta filter.
+//
+// 2. Tambahkan detail, aktif/nonaktif, reset password, dan pagination.
+//
+// 3. Ganti data pengguna demo dengan prepared statement.
+//
+// 4. Larang admin mengubah akun admin lain tanpa otorisasi khusus.
+//
+// 5. Catat perubahan aktif/nonaktif sebagai log administrasi.
+//
+// Pengujian:
+//
+// 6. Uji non-admin ditolak, akun aktif/nonaktif, pencarian kosong, dan aksi pada akun sendiri.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $users = [
     ['id' => 'USR-101', 'nama' => 'Budi Santoso', 'email' => 'budi@example.com', 'hp' => '6281234567890', 'role' => 'pelanggan', 'tanggal' => '10 Mei 2026', 'status' => 'aktif'],
     ['id' => 'USR-102', 'nama' => 'Siti Khoiriya', 'email' => 'siti@example.com', 'hp' => '6281287654321', 'role' => 'pelanggan', 'tanggal' => '09 Mei 2026', 'status' => 'aktif'],

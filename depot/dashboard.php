@@ -1,6 +1,27 @@
 <?php
 require_once __DIR__ . '/../includes/init_session.php';
 require_login('depot');
+// ================================
+// TODO BACKEND — Dashboard depot
+// ================================
+//
+// 1. Ambil depot milik owner_id dari session user_id pada tabel depots.
+//
+// 2. Hitung pesanan masuk, belum diproses, selesai, pengiriman aktif, dan pesanan bulan ini.
+//
+// 3. Ambil daftar pesanan terbaru yang depot_id-nya sama dengan depot pemilik login.
+//
+// 4. Ganti $pesanan_masuk, $pesanan, $status_counts, dan $data_tangki dengan query database.
+//
+// 5. Pastikan pemilik depot tidak dapat melihat pesanan depot lain.
+//
+// Pengujian:
+//
+// 6. Uji depot tanpa pesanan, pesanan lintas status, pemilik salah depot, dan periode bulan berbeda.
+//
+// PENTING:
+// Komentar ini hanya panduan pengerjaan.
+// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 // Nilai statis untuk tampilan demo.
 $pesanan_masuk    = 32;
 $belum_diproses   = 6;
