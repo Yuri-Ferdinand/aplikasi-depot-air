@@ -50,10 +50,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Nomor WhatsApp / HP tidak valid.';
     } else {
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role) VALUES (?, ?, ?, ?, ?, "pelanggan")');
-        mysqli_stmt_bind_param($stmt, 'sssss', $name, $email, $hashedPassword, $phone, $address);
 
         try {
+            $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role) VALUES (?, ?, ?, ?, ?, "pelanggan")');
+            mysqli_stmt_bind_param($stmt, 'sssss', $name, $email, $hashedPassword, $phone, $address);
             mysqli_stmt_execute($stmt);
             $success = 'Akun pelanggan berhasil dibuat. Silakan login.';
         } catch (mysqli_sql_exception $e) {
