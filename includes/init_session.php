@@ -32,7 +32,21 @@ declare(strict_types=1);
 
 if (!defined('APP_BASE_URL')) {
     $envBaseUrl = getenv('APP_BASE_URL');
-    define('APP_BASE_URL', $envBaseUrl !== false && $envBaseUrl !== '' ? rtrim($envBaseUrl, '/') : '/pbl');
+    if ($envBaseUrl !== false && $envBaseUrl !== '') {
+        define('APP_BASE_URL', rtrim($envBaseUrl, '/'));
+    } else {
+        $docRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+        $appRoot = realpath(dirname(__DIR__));
+        $detected = '';
+        if ($docRoot !== false && $appRoot !== false) {
+            $docNorm = str_replace('\\', '/', rtrim($docRoot, '\\/'));
+            $appNorm = str_replace('\\', '/', rtrim($appRoot, '\\/'));
+            if (stripos($appNorm, $docNorm) === 0) {
+                $detected = substr($appNorm, strlen($docNorm));
+            }
+        }
+        define('APP_BASE_URL', rtrim($detected, '/'));
+    }
 }
 
 if (session_status() === PHP_SESSION_NONE) {
