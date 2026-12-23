@@ -1,0 +1,11 @@
+# Environment & local secrets
+.env
+
+# User-uploaded media
+assets/uploads/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

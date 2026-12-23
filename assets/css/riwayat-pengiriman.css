@@ -1,0 +1,53 @@
+/* ========================================
+   Riwayat Pengiriman - Page-Specific Styles
+   (Shared layout styles live in depot-layout.css)
+   ======================================== */
+
+.btn-detail {
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  transition: background .15s;
+}
+
+.btn-detail:hover {
+  background: var(--blue-lt);
+  color: var(--blue-dk);
+}
+
+.date-filter input[type="date"] {
+  border: 1.5px solid #e3e8ee;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  padding: 0.35rem 0.65rem;
+  height: 38px;
+  color: #1f2a37;
+}
+
+.date-filter input[type="date"]:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(63, 141, 224, .15);
+  outline: none;
+}
+
+.btn-ekspor {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background .15s;
+}
+
+.btn-ekspor:hover {
+  background: var(--blue-dk);
+  color: #fff;
+}
