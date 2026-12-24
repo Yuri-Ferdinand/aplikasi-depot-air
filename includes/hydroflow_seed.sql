@@ -218,7 +218,7 @@ UPDATE `depots` SET `status_verifikasi` = 'menunggu' WHERE `status_verifikasi` =
 -- =====================================================================
 
 INSERT IGNORE INTO `users` (`id`, `nama`, `email`, `password`, `no_hp`, `alamat`, `role`, `aktif`, `created_at`) VALUES
-(1,  'Admin HydroFlow',    'admin@hydroflow.test',       '$2y$12$ZjpihJbfd8o.9sok1ISoKOMZv1pEjrHkiYhzEXADFVOtcFzd2BzQG', '6281200000000', 'Batam Centre, Kepulauan Riau', 'admin',     1, '2026-12-10 10:53:56'),
+(1,  'Admin HydroFlow',    'admin@hydroflow.test',       '$2y$12$jSYmc3GA725UDtVch3vZG.kuad/N2b0Y.bbeguv2TTsOQ5eM3JE8C', '6281200000000', 'Batam Centre, Kepulauan Riau', 'admin',     1, '2026-12-10 10:53:56'),
 (11, 'Budi Santoso',       'budi@hydroflow.test',        '$2y$12$6O407zFZ8OdyTpDlC2RXXuJNRw/455npkZ2Xj/wmaM9vgMM4NflBu', '6281200000001', 'Jl. Melati No. 12, Batam Kota', 'pelanggan', 1, '2026-12-10 02:15:00'),
 (12, 'Siti Aminah',        'siti@hydroflow.test',        '$2y$12$6O407zFZ8OdyTpDlC2RXXuJNRw/455npkZ2Xj/wmaM9vgMM4NflBu', '6281200000002', 'Perum Bukit Indah Blok C4',     'pelanggan', 1, '2026-12-11 03:15:00'),
 (13, 'Andi Pratama',       'andi@hydroflow.test',        '$2y$12$6O407zFZ8OdyTpDlC2RXXuJNRw/455npkZ2Xj/wmaM9vgMM4NflBu', '6281200000003', 'Jl. Pelita Raya No. 7',         'pelanggan', 1, '2026-12-11 04:15:00'),
