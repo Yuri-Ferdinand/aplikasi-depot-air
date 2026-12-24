@@ -1,27 +1,28 @@
 <?php
-// ================================
-// TODO BACKEND — Layout footer dan script
-// ================================
-//
-// 1. Pastikan daftar script footer hanya berasal dari server, bukan request pengguna.
-//
-// 2. Gabungkan script tambahan dan inlineScript yang memang diperlukan halaman.
-//
-// 3. Hindari mengeksekusi string JavaScript yang berasal langsung dari database tanpa escape.
-//
-// Pengujian:
-//
-// 4. Uji script default setiap layout, extraScripts, inlineScript, dan karakter HTML berbahaya.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
-$layout = $layout ?? '';
+declare(strict_types=1);
+
+$layout = (string) ($layout ?? '');
 $baseUrl = defined('APP_BASE_URL') ? APP_BASE_URL : '/aplikasi-depot-air';
-$footerScripts = $footerScripts ?? [];
-$extraScripts = $extraScripts ?? [];
-$footerScripts = array_merge($footerScripts, $extraScripts);
-$closeMain = $closeMain ?? false;
+$rawFooterScripts = is_array($footerScripts ?? null) ? $footerScripts : [];
+$rawExtraScripts = is_array($extraScripts ?? null) ? $extraScripts : [];
+$closeMain = (bool) ($closeMain ?? false);
+
+$validScripts = [];
+foreach (array_merge($rawFooterScripts, $rawExtraScripts) as $script) {
+    if (!is_string($script)) {
+        continue;
+    }
+    $trimmed = trim($script);
+    if ($trimmed === '') {
+        continue;
+    }
+    // Only allow safe local paths or HTTPS CDN URLs.
+    if (str_starts_with($trimmed, '/') && !str_starts_with($trimmed, '//') && !str_contains($trimmed, '..')) {
+        $validScripts[] = $trimmed;
+    } elseif (preg_match('#^https://(cdn\.jsdelivr\.net|fonts\.googleapis\.com)/#i', $trimmed)) {
+        $validScripts[] = $trimmed;
+    }
+}
 ?>
 <?php if ($layout === 'landing'): ?>
 <footer class="foot">
@@ -32,9 +33,9 @@ $closeMain = $closeMain ?? false;
     </div>
     <div>
       <small>MENU</small>
-      <a href="<?= $baseUrl ?>/landing.php">Beranda</a>
+      <a href="<?= htmlspecialchars($baseUrl . '/landing.php', ENT_QUOTES, 'UTF-8') ?>">Beranda</a>
       <a href="#info">Information</a>
-      <a href="<?= $baseUrl ?>/auth/login.php">Login</a>
+      <a href="<?= htmlspecialchars($baseUrl . '/auth/login.php', ENT_QUOTES, 'UTF-8') ?>">Login</a>
     </div>
     <div>
       <small>KONTAK</small>
@@ -47,10 +48,10 @@ $closeMain = $closeMain ?? false;
 <?php if ($closeMain): ?>
   </main>
 <?php endif; ?>
-<?php foreach ($footerScripts as $script): ?>
+<?php foreach ($validScripts as $script): ?>
 <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php endforeach; ?>
-<?php if (!empty($inlineScript)): ?>
+<?php if (!empty($inlineScript) && is_string($inlineScript)): ?>
 <script><?= $inlineScript ?></script>
 <?php endif; ?>
 </body>

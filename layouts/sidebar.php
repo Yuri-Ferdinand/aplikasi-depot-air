@@ -1,30 +1,10 @@
 <?php
-// ================================
-// TODO BACKEND — Navigasi berdasarkan role
-// ================================
-//
-// 1. Pastikan layout admin, depot, dan pelanggan hanya berasal dari session yang sudah divalidasi.
-//
-// 2. Buat $sidebarMenus dari role pengguna, bukan nilai yang dikirim melalui request.
-//
-// 3. Sorot $activeMenu sesuai halaman yang memang sedang dibuka.
-//
-// 4. Lindungi semua tautan dengan require_login() pada halaman tujuan.
-//
-// Pengujian:
-//
-// 5. Uji pelanggan tidak melihat menu admin/depot.
-//
-// 6. Uji depot tidak melihat menu pelanggan/admin.
-//
-// 7. Uji halaman tanpa login.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
+declare(strict_types=1);
+
 $baseUrl = defined('APP_BASE_URL') ? APP_BASE_URL : '/aplikasi-depot-air';
-$layout = $layout ?? '';
-$activeMenu = $activeMenu ?? '';
+$activeMenu = (string) ($activeMenu ?? '');
+$sessionUser = function_exists('current_user') ? current_user() : null;
+$sessionRole = $sessionUser['role'] ?? '';
 
 $sidebarMenus = [
     'admin' => [
@@ -48,11 +28,12 @@ $sidebarMenus = [
     ],
 ];
 
-$items = $sidebarMenus[$layout] ?? [];
+// Menu sidebar strictly follows the authenticated session role.
+$items = $sidebarMenus[$sessionRole] ?? [];
 ?>
-<?php if ($layout === 'admin'): ?>
+<?php if ($sessionRole === 'admin'): ?>
 <aside class="admin-sidebar" id="adminSidebar">
-  <a class="admin-brand" href="<?= $baseUrl ?>/admin/dashboard.php">
+  <a class="admin-brand" href="<?= htmlspecialchars($baseUrl . '/admin/dashboard.php', ENT_QUOTES, 'UTF-8') ?>">
     <span class="admin-brand-icon" aria-hidden="true"><i class="bi bi-droplet-fill"></i></span>
     <span><b>HydroFlow</b><small>Pengelolaan Depot Air</small></span>
   </a>
@@ -66,14 +47,14 @@ $items = $sidebarMenus[$layout] ?? [];
   </nav>
 
   <div class="admin-sidebar-bottom">
-    <a class="btn btn-outline-danger w-100" href="<?= $baseUrl ?>/auth/logout.php">
+    <a class="btn btn-outline-danger w-100" href="<?= htmlspecialchars($baseUrl . '/auth/logout.php', ENT_QUOTES, 'UTF-8') ?>">
       <i class="bi bi-box-arrow-right"></i> Keluar
     </a>
   </div>
 </aside>
-<?php elseif ($layout === 'depot'): ?>
+<?php elseif ($sessionRole === 'depot'): ?>
 <aside class="sidebar">
-  <a class="sidebar-brand" href="<?= $baseUrl ?>/depot/dashboard.php">
+  <a class="sidebar-brand" href="<?= htmlspecialchars($baseUrl . '/depot/dashboard.php', ENT_QUOTES, 'UTF-8') ?>">
     <span aria-hidden="true">💧</span>
     <span><span class="brand-title">Hydro Flow</span><span class="brand-sub">Area pemilik depot</span></span>
   </a>
@@ -87,12 +68,12 @@ $items = $sidebarMenus[$layout] ?? [];
   </nav>
 
   <div class="sidebar-bottom">
-    <a class="btn btn-outline-secondary btn-logout w-100" href="<?= $baseUrl ?>/auth/logout.php">Keluar</a>
+    <a class="btn btn-outline-secondary btn-logout w-100" href="<?= htmlspecialchars($baseUrl . '/auth/logout.php', ENT_QUOTES, 'UTF-8') ?>">Keluar</a>
   </div>
 </aside>
-<?php elseif ($layout === 'pelanggan'): ?>
+<?php elseif ($sessionRole === 'pelanggan'): ?>
 <aside class="side">
-  <a class="brand" href="<?= $baseUrl ?>/landing.php">
+  <a class="brand" href="<?= htmlspecialchars($baseUrl . '/landing.php', ENT_QUOTES, 'UTF-8') ?>">
     <span aria-hidden="true">💧</span><span><b>Hydro Flow</b><small>Area pelanggan</small></span>
   </a>
 
@@ -101,5 +82,9 @@ $items = $sidebarMenus[$layout] ?? [];
     <a class="<?= $activeMenu === $item['key'] ? 'on' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></a>
     <?php endforeach; ?>
   </nav>
+
+  <div style="margin-top:auto;padding-top:1rem;">
+    <a class="btn-out" style="display:block;text-align:center;" href="<?= htmlspecialchars($baseUrl . '/auth/logout.php', ENT_QUOTES, 'UTF-8') ?>">Keluar</a>
+  </div>
 </aside>
 <?php endif; ?>

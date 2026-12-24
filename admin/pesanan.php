@@ -1,109 +1,269 @@
 <?php
-require_once __DIR__ . '/../includes/init_session.php';
-require_login('admin');
-// ================================
-// TODO BACKEND — Manajemen pesanan admin
-// ================================
-//
-// 1. Ambil pesanan beserta pelanggan dan depot dengan pencarian, filter, dan pagination.
-//
-// 2. Tambahkan detail pesanan, pesanan_item, status, pembayaran, dan riwayat perubahan.
-//
-// 3. Batasi perubahan status sesuai aturan operasional dan gunakan endpoint admin khusus.
-//
-// 4. Ganti seluruh data demo dengan query database.
-//
-// 5. Catat tindakan admin untuk proses audit.
-//
-// Pengujian:
-//
-// 6. Uji pesanan lintas depot, status tidak valid, detail ada/tidak ada, dan akses non-admin.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
-$orders = [
-    [
-        'kode' => 'PSN-1042',
-        'pelanggan' => 'Budi Santoso',
-        'depot' => 'Depot Tirta Sejuk',
-        'total' => 58000,
-        'pembayaran' => 'COD',
-        'status' => 'baru',
-        'tanggal' => '14 Mei 2026, 10:20',
-        'alamat' => 'Jl. Melati No. 12, Batam Center',
-        'item' => '2 Galon Air Mineral',
-    ],
-    [
-        'kode' => 'PSN-1041',
-        'pelanggan' => 'Siti Khoiriya',
-        'depot' => 'Depot Banyu Lestari',
-        'total' => 42000,
-        'pembayaran' => 'QRIS',
-        'status' => 'diproses',
-        'tanggal' => '14 Mei 2026, 09:15',
-        'alamat' => 'Perum Bukit Indah Blok C4',
-        'item' => '1 Gas Melon 3 kg',
-    ],
-    [
-        'kode' => 'PSN-1040',
-        'pelanggan' => 'Andi Pratomo',
-        'depot' => 'Depot Sumber Jaya',
-        'total' => 96000,
-        'pembayaran' => 'COD',
-        'status' => 'dalam_perjalanan',
-        'tanggal' => '13 Mei 2026, 18:40',
-        'alamat' => 'Jl. Pelita Raya No. 7',
-        'item' => '2 Galon + 1 Gas',
-    ],
-    [
-        'kode' => 'PSN-1039',
-        'pelanggan' => 'Dewi Lestari',
-        'depot' => 'Depot Segar Alami',
-        'total' => 180000,
-        'pembayaran' => 'QRIS',
-        'status' => 'selesai',
-        'tanggal' => '13 Mei 2026, 17:10',
-        'alamat' => 'Ruko Nagoya Mansion, Lt. 2',
-        'item' => '8 Gas Melon 3 kg',
-    ],
+declare(strict_types=1);
+
+require_once __DIR__ . '/_bootstrap.php';
+
+$admin = admin_require_page($conn);
+$flash = admin_flash_get();
+
+$statusLabels = admin_order_status_labels();
+
+// Filter, pencarian, dan pagination server-side
+$search = trim((string) ($_GET['q'] ?? ''));
+$statusFilter = (string) ($_GET['status'] ?? 'semua');
+if ($statusFilter !== 'semua' && !array_key_exists($statusFilter, $statusLabels)) {
+    $statusFilter = 'semua';
+}
+$depotFilter = isset($_GET['depot_id']) && ctype_digit((string) $_GET['depot_id']) ? (int) $_GET['depot_id'] : 0;
+$requestedPage = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
+
+// Ringkasan statistik pesanan dari database
+$statRes = mysqli_query(
+    $conn,
+    'SELECT
+        COUNT(*) AS total_all,
+        SUM(CASE WHEN status IN ("disiapkan", "baru", "diterima") THEN 1 ELSE 0 END) AS total_baru,
+        SUM(CASE WHEN status IN ("dalam_perjalanan", "dikirim") THEN 1 ELSE 0 END) AS total_perjalanan,
+        SUM(CASE WHEN status = "selesai" THEN 1 ELSE 0 END) AS total_selesai
+     FROM pesanan'
+);
+$orderStats = mysqli_fetch_assoc($statRes) ?: [];
+mysqli_free_result($statRes);
+
+$stats = [
+    'all' => (int) ($orderStats['total_all'] ?? 0),
+    'baru' => (int) ($orderStats['total_baru'] ?? 0),
+    'perjalanan' => (int) ($orderStats['total_perjalanan'] ?? 0),
+    'selesai' => (int) ($orderStats['total_selesai'] ?? 0),
 ];
 
-$status_labels = [
-    'baru' => 'Baru',
-    'diproses' => 'Diproses',
-    'dalam_perjalanan' => 'Dalam Perjalanan',
-    'selesai' => 'Selesai',
-    'dibatalkan' => 'Dibatalkan',
-];
+// Daftar depot untuk filter lintas depot
+$depotOptions = [];
+$dOptRes = mysqli_query($conn, 'SELECT id, nama_depot FROM depots ORDER BY nama_depot ASC');
+while ($row = mysqli_fetch_assoc($dOptRes)) {
+    $depotOptions[] = $row;
+}
+mysqli_free_result($dOptRes);
+
+// Bangun WHERE clause dengan prepared statement
+$where = [];
+$params = [];
+$types = '';
+
+if ($statusFilter !== 'semua') {
+    $where[] = 'p.status = ?';
+    $params[] = $statusFilter;
+    $types .= 's';
+}
+
+if ($depotFilter > 0) {
+    $where[] = 'p.depot_id = ?';
+    $params[] = $depotFilter;
+    $types .= 'i';
+}
+
+if ($search !== '') {
+    $like = '%' . $search . '%';
+    $where[] = '(p.kode_pesanan LIKE ? OR p.nama_penerima LIKE ? OR u.nama LIKE ? OR p.nama_depot LIKE ? OR d.nama_depot LIKE ? OR CAST(p.id AS CHAR) LIKE ?)';
+    array_push($params, $like, $like, $like, $like, $like, $like);
+    $types .= 'ssssss';
+}
+
+$whereSql = $where !== [] ? 'WHERE ' . implode(' AND ', $where) : '';
+
+$countSql = 'SELECT COUNT(*) AS total
+             FROM pesanan p
+             LEFT JOIN users u ON u.id = p.pelanggan_id
+             LEFT JOIN depots d ON d.id = p.depot_id
+             ' . $whereSql;
+$cStmt = mysqli_prepare($conn, $countSql);
+if ($types !== '') {
+    mysqli_stmt_bind_param($cStmt, $types, ...$params);
+}
+mysqli_stmt_execute($cStmt);
+$totalFiltered = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($cStmt))['total'] ?? 0);
+mysqli_stmt_close($cStmt);
+
+$pagination = admin_pagination($totalFiltered, $requestedPage, $perPage);
+
+$listSql = 'SELECT p.id, p.kode_pesanan, p.depot_id, p.nama_depot, p.nama_penerima,
+                   p.metode_pembayaran, p.total, p.status, p.created_at,
+                   u.nama AS pelanggan_nama,
+                   d.nama_depot AS depot_terdaftar_nama
+            FROM pesanan p
+            LEFT JOIN users u ON u.id = p.pelanggan_id
+            LEFT JOIN depots d ON d.id = p.depot_id
+            ' . $whereSql . '
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT ? OFFSET ?';
+$lStmt = mysqli_prepare($conn, $listSql);
+$listTypes = $types . 'ii';
+$listParams = array_merge($params, [$pagination['per_page'], $pagination['offset']]);
+mysqli_stmt_bind_param($lStmt, $listTypes, ...$listParams);
+mysqli_stmt_execute($lStmt);
+$lRes = mysqli_stmt_get_result($lStmt);
+$orders = [];
+while ($row = mysqli_fetch_assoc($lRes)) {
+    $orders[] = $row;
+}
+mysqli_stmt_close($lStmt);
+
+$currentReturnUrl = 'pesanan.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : '');
 
 $pageTitle = 'Pesanan';
 $layout = 'admin';
 $activeMenu = 'pesanan';
+$inlineScript = <<<'JS'
+document.addEventListener('DOMContentLoaded', () => {
+  const modalEl = document.getElementById('adminOrderDetailModal');
+  if (!modalEl || !window.bootstrap) {
+    return;
+  }
+  const detailModal = new bootstrap.Modal(modalEl);
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  const formatRupiah = amount => `Rp ${Number(amount || 0).toLocaleString('id-ID')}`;
+
+  document.querySelectorAll('[data-admin-order-detail]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const orderId = button.dataset.orderId;
+      const itemsEl = document.getElementById('adminOrderItems');
+      const historyEl = document.getElementById('adminOrderHistory');
+      const statusForm = document.getElementById('adminOrderStatusForm');
+      const statusSelect = document.getElementById('adminOrderNextStatus');
+      const statusNote = document.getElementById('adminOrderStatusNote');
+      const statusIdInput = document.getElementById('adminOrderStatusId');
+      const finalInfo = document.getElementById('adminOrderFinalInfo');
+
+      setText('adminOrderDetailTitle', 'Memuat...');
+      setText('adminOrderCode', '-');
+      setText('adminOrderCustomer', '-');
+      setText('adminOrderDepot', '-');
+      setText('adminOrderAddress', '-');
+      setText('adminOrderNote', '-');
+      setText('adminOrderTotal', '-');
+      setText('adminOrderPayment', '-');
+      setText('adminOrderStatus', '-');
+      setText('adminOrderDate', '-');
+      itemsEl.textContent = '';
+      historyEl.textContent = '';
+      statusForm.hidden = true;
+      finalInfo.hidden = true;
+      statusNote.value = '';
+      detailModal.show();
+
+      try {
+        const res = await fetch(`api.php?action=order_detail&id=${encodeURIComponent(orderId)}`, {
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          setText('adminOrderDetailTitle', 'Gagal memuat pesanan');
+          const li = document.createElement('li');
+          li.className = 'text-danger';
+          li.textContent = json.message || 'Data pesanan tidak ditemukan.';
+          itemsEl.appendChild(li);
+          return;
+        }
+
+        const o = json.order;
+        setText('adminOrderDetailTitle', `Detail ${o.kode}`);
+        setText('adminOrderCode', o.kode);
+        setText('adminOrderCustomer', `${o.pelanggan_nama}${o.wa_pelanggan ? ` (${o.wa_pelanggan})` : ''}`);
+        setText('adminOrderDepot', `${o.depot_nama}${o.depot_terdaftar ? ' [Terdaftar]' : ' [Non-terdaftar]'}${o.wa_depot ? ` — ${o.wa_depot}` : ''}`);
+        setText('adminOrderAddress', o.alamat_pengiriman || '-');
+        setText('adminOrderNote', o.catatan || '-');
+        setText('adminOrderTotal', formatRupiah(o.total));
+        setText('adminOrderPayment', o.metode_pembayaran || '-');
+        setText('adminOrderStatus', o.status_label);
+        setText('adminOrderDate', o.created_at);
+
+        if (!Array.isArray(o.items) || o.items.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'text-muted';
+          li.textContent = 'Tidak ada rincian item pesanan.';
+          itemsEl.appendChild(li);
+        } else {
+          o.items.forEach(item => {
+            const li = document.createElement('li');
+            const left = document.createElement('span');
+            left.textContent = `${item.jumlah} × ${item.nama_produk} (${formatRupiah(item.harga_satuan)})`;
+            const right = document.createElement('strong');
+            right.textContent = formatRupiah(item.subtotal);
+            li.append(left, right);
+            itemsEl.appendChild(li);
+          });
+        }
+
+        if (!Array.isArray(o.history) || o.history.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'text-muted';
+          li.textContent = 'Belum ada riwayat perubahan status.';
+          historyEl.appendChild(li);
+        } else {
+          o.history.forEach(h => {
+            const li = document.createElement('li');
+            li.className = 'flex-column align-items-start';
+            const title = document.createElement('strong');
+            title.textContent = `${h.status_lama_label} → ${h.status_baru_label}`;
+            const meta = document.createElement('small');
+            meta.className = 'text-muted';
+            meta.textContent = `${h.created_at} · ${h.pengubah_nama} (${h.peran_pengubah})${h.catatan ? ` — ${h.catatan}` : ''}`;
+            li.append(title, meta);
+            historyEl.appendChild(li);
+          });
+        }
+
+        const nextOptions = Array.isArray(o.allowed_next_statuses) ? o.allowed_next_statuses : [];
+        if (nextOptions.length > 0) {
+          statusIdInput.value = o.id;
+          statusSelect.textContent = '';
+          nextOptions.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt.value;
+            option.textContent = opt.label;
+            statusSelect.appendChild(option);
+          });
+          statusForm.hidden = false;
+        } else {
+          finalInfo.hidden = false;
+        }
+      } catch {
+        setText('adminOrderDetailTitle', 'Kesalahan koneksi');
+      }
+    });
+  });
+});
+JS;
 include __DIR__ . '/../layouts/header.php';
 ?>
 
+<?= admin_render_flash($flash) ?>
+
 <section class="admin-banner">
   <h1>Pesanan</h1>
-  <p>Pantau seluruh pesanan yang masuk ke depot terverifikasi.</p>
+  <p>Pantau seluruh pesanan lintas depot dan audit perubahan status operasional.</p>
 </section>
 
 <section class="admin-stat-grid" aria-label="Ringkasan pesanan">
   <article class="admin-stat">
     <span class="admin-stat-icon"><i class="bi bi-box-seam"></i></span>
-    <div><span class="admin-stat-label">Semua Pesanan</span><strong class="admin-stat-value">224</strong></div>
+    <div><span class="admin-stat-label">Semua Pesanan</span><strong class="admin-stat-value"><?= $stats['all'] ?></strong></div>
   </article>
   <article class="admin-stat">
     <span class="admin-stat-icon warning"><i class="bi bi-hourglass-split"></i></span>
-    <div><span class="admin-stat-label">Pesanan Baru</span><strong class="admin-stat-value">18</strong></div>
+    <div><span class="admin-stat-label">Baru / Disiapkan</span><strong class="admin-stat-value"><?= $stats['baru'] ?></strong></div>
   </article>
   <article class="admin-stat">
     <span class="admin-stat-icon success"><i class="bi bi-truck"></i></span>
-    <div><span class="admin-stat-label">Dalam Perjalanan</span><strong class="admin-stat-value">34</strong></div>
+    <div><span class="admin-stat-label">Dalam Perjalanan</span><strong class="admin-stat-value"><?= $stats['perjalanan'] ?></strong></div>
   </article>
   <article class="admin-stat">
     <span class="admin-stat-icon danger"><i class="bi bi-check-circle"></i></span>
-    <div><span class="admin-stat-label">Pesanan Selesai</span><strong class="admin-stat-value">172</strong></div>
+    <div><span class="admin-stat-label">Pesanan Selesai</span><strong class="admin-stat-value"><?= $stats['selesai'] ?></strong></div>
   </article>
 </section>
 
@@ -111,23 +271,39 @@ include __DIR__ . '/../layouts/header.php';
   <div class="admin-card-header">
     <div>
       <h2>Daftar Semua Pesanan</h2>
-      <p>Halaman ini hanya menampilkan data; perubahan status dilakukan oleh pemilik depot.</p>
+      <p>Perubahan status dibatasi sesuai alur operasional dan dicatat dalam riwayat audit.</p>
     </div>
-    <span class="admin-count" id="adminCountText">Menampilkan 4 dari 4 pesanan</span>
+    <span class="admin-count">
+      Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> pesanan
+    </span>
   </div>
 
-  <div class="admin-toolbar">
+  <form class="admin-toolbar" method="get" action="pesanan.php">
     <label class="admin-search">
       <span class="visually-hidden">Cari pesanan</span>
-      <input class="form-control" id="adminSearch" type="search" placeholder="Cari kode, pelanggan, atau depot..." autocomplete="off">
+      <input class="form-control" name="q" type="search" value="<?= admin_e($search) ?>" placeholder="Cari kode, pelanggan, atau depot..." autocomplete="off">
     </label>
-    <select class="form-select" id="adminFilter" data-filter-field="status" aria-label="Filter status pesanan">
-      <option value="semua">Semua Status</option>
-      <?php foreach ($status_labels as $status => $label): ?>
-      <option value="<?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option>
+    <select class="form-select" style="max-width: 210px;" name="status" aria-label="Filter status pesanan">
+      <option value="semua" <?= $statusFilter === 'semua' ? 'selected' : '' ?>>Semua Status</option>
+      <?php foreach ($statusLabels as $statusKey => $label): ?>
+      <option value="<?= admin_e($statusKey) ?>" <?= $statusFilter === $statusKey ? 'selected' : '' ?>>
+        <?= admin_e($label) ?>
+      </option>
       <?php endforeach; ?>
     </select>
-  </div>
+    <select class="form-select" style="max-width: 210px;" name="depot_id" aria-label="Filter depot">
+      <option value="0" <?= $depotFilter === 0 ? 'selected' : '' ?>>Semua Depot</option>
+      <?php foreach ($depotOptions as $dOpt): ?>
+      <option value="<?= (int) $dOpt['id'] ?>" <?= $depotFilter === (int) $dOpt['id'] ? 'selected' : '' ?>>
+        <?= admin_e($dOpt['nama_depot']) ?>
+      </option>
+      <?php endforeach; ?>
+    </select>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Filter</button>
+    <?php if ($search !== '' || $statusFilter !== 'semua' || $depotFilter > 0): ?>
+    <a class="btn btn-outline-secondary" href="pesanan.php">Reset</a>
+    <?php endif; ?>
+  </form>
 
   <div class="table-responsive">
     <table class="table admin-table mb-0">
@@ -143,62 +319,101 @@ include __DIR__ . '/../layouts/header.php';
           <th>Aksi</th>
         </tr>
       </thead>
-      <tbody id="adminRows">
+      <tbody>
+        <?php if ($orders === []): ?>
+        <tr>
+          <td colspan="8" class="admin-empty">Tidak ada pesanan yang cocok.</td>
+        </tr>
+        <?php else: ?>
         <?php foreach ($orders as $order): ?>
         <?php
-          $search_text = mb_strtolower($order['kode'] . ' ' . $order['pelanggan'] . ' ' . $order['depot']);
-          $detail_json = json_encode($order, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-          $status_class = [
-              'baru' => 'pending',
-              'diproses' => 'process',
-              'dalam_perjalanan' => 'delivery',
-              'selesai' => 'done',
-              'dibatalkan' => 'cancelled',
-          ][$order['status']];
+          $orderId = (int) $order['id'];
+          $kode = !empty($order['kode_pesanan'])
+              ? (string) $order['kode_pesanan']
+              : 'PSN-' . str_pad((string) $orderId, 4, '0', STR_PAD_LEFT);
+          $statusKey = (string) $order['status'];
+          $statusLabel = $statusLabels[$statusKey] ?? $statusKey;
+          $statusClass = admin_order_status_class($statusKey);
+          $depotName = (string) ($order['depot_terdaftar_nama'] ?: $order['nama_depot']);
+          $customerName = (string) ($order['pelanggan_nama'] ?: $order['nama_penerima']);
         ?>
-        <tr data-search="<?= htmlspecialchars($search_text, ENT_QUOTES, 'UTF-8') ?>"
-            data-status="<?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?>">
-          <td><strong><?= htmlspecialchars($order['kode'], ENT_QUOTES, 'UTF-8') ?></strong></td>
-          <td><?= htmlspecialchars($order['pelanggan'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars($order['depot'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars('Rp ' . number_format($order['total'], 0, ',', '.'), ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars($order['pembayaran'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><span class="admin-status <?= $status_class ?>"><?= htmlspecialchars($status_labels[$order['status']], ENT_QUOTES, 'UTF-8') ?></span></td>
-          <td><?= htmlspecialchars($order['tanggal'], ENT_QUOTES, 'UTF-8') ?></td>
+        <tr>
+          <td><strong><?= admin_e($kode) ?></strong></td>
+          <td><?= admin_e($customerName) ?></td>
+          <td>
+            <?= admin_e($depotName) ?>
+            <?php if ($order['depot_id'] === null): ?>
+            <div class="small text-muted">Non-terdaftar</div>
+            <?php endif; ?>
+          </td>
+          <td><?= admin_e(admin_format_rupiah((int) $order['total'])) ?></td>
+          <td><?= admin_e($order['metode_pembayaran']) ?></td>
+          <td><span class="admin-status <?= admin_e($statusClass) ?>"><?= admin_e($statusLabel) ?></span></td>
+          <td><?= admin_e(admin_format_date($order['created_at'], true)) ?></td>
           <td>
             <button class="btn btn-sm btn-outline-primary admin-action-button" type="button"
-                    data-order-detail data-detail="<?= htmlspecialchars($detail_json, ENT_QUOTES, 'UTF-8') ?>">
+                    data-admin-order-detail data-order-id="<?= $orderId ?>">
               Detail
             </button>
           </td>
         </tr>
         <?php endforeach; ?>
+        <?php endif; ?>
       </tbody>
     </table>
   </div>
 
-  <p class="admin-empty" id="adminEmpty" hidden>Tidak ada pesanan yang cocok.</p>
+  <?= admin_render_pagination($pagination, ['q' => $search, 'status' => $statusFilter, 'depot_id' => $depotFilter > 0 ? $depotFilter : '']) ?>
 </section>
 
-<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="orderDetailTitle" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="adminOrderDetailModal" tabindex="-1" aria-labelledby="adminOrderDetailTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title fs-5" id="orderDetailTitle">Detail Pesanan</h2>
+        <h2 class="modal-title fs-5" id="adminOrderDetailTitle">Detail Pesanan</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body">
         <dl class="admin-detail-grid">
-          <dt>Kode</dt><dd id="orderDetailCode"></dd>
-          <dt>Pelanggan</dt><dd id="orderDetailCustomer"></dd>
-          <dt>Depot</dt><dd id="orderDetailDepot"></dd>
-          <dt>Alamat</dt><dd id="orderDetailAddress"></dd>
-          <dt>Item</dt><dd id="orderDetailItem"></dd>
-          <dt>Total</dt><dd id="orderDetailTotal"></dd>
-          <dt>Pembayaran</dt><dd id="orderDetailPayment"></dd>
-          <dt>Status</dt><dd id="orderDetailStatus"></dd>
-          <dt>Tanggal</dt><dd id="orderDetailDate"></dd>
+          <dt>Kode</dt><dd id="adminOrderCode"></dd>
+          <dt>Pelanggan</dt><dd id="adminOrderCustomer"></dd>
+          <dt>Depot</dt><dd id="adminOrderDepot"></dd>
+          <dt>Alamat</dt><dd id="adminOrderAddress"></dd>
+          <dt>Catatan</dt><dd id="adminOrderNote"></dd>
+          <dt>Total</dt><dd id="adminOrderTotal"></dd>
+          <dt>Pembayaran</dt><dd id="adminOrderPayment"></dd>
+          <dt>Status</dt><dd id="adminOrderStatus"></dd>
+          <dt>Tanggal</dt><dd id="adminOrderDate"></dd>
         </dl>
+
+        <h3 class="fs-6 mt-4 mb-2">Rincian Item</h3>
+        <ul class="admin-product-list" id="adminOrderItems"></ul>
+
+        <h3 class="fs-6 mt-4 mb-2">Riwayat Perubahan Status</h3>
+        <ul class="admin-product-list" id="adminOrderHistory"></ul>
+
+        <hr class="my-4">
+        <p class="small text-muted mb-0" id="adminOrderFinalInfo" hidden>
+          Pesanan sudah berstatus akhir dan tidak dapat diubah lagi.
+        </p>
+
+        <form id="adminOrderStatusForm" method="post" action="api.php" class="row g-2 align-items-end" hidden>
+          <?= admin_csrf_field() ?>
+          <input type="hidden" name="action" value="update_order_status">
+          <input type="hidden" name="pesanan_id" id="adminOrderStatusId" value="">
+          <input type="hidden" name="return_to" value="<?= admin_e($currentReturnUrl) ?>">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold mb-1" for="adminOrderNextStatus">Ubah Status</label>
+            <select class="form-select" id="adminOrderNextStatus" name="status_baru" required></select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-semibold mb-1" for="adminOrderStatusNote">Catatan Audit (opsional)</label>
+            <input class="form-control" id="adminOrderStatusNote" name="catatan" type="text" maxlength="255" placeholder="Alasan perubahan status...">
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-primary w-100" type="submit">Simpan Status</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

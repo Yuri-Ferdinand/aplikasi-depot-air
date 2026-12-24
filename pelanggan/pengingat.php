@@ -1,105 +1,217 @@
 <?php
-require_once __DIR__ . '/../includes/init_session.php';
-require_login('pelanggan');
-// ================================
-// TODO BACKEND — Pengingat stok
-// ================================
-//
-// 1. Buat tabel pengingat berisi pelanggan, jenis, jumlah, frekuensi, mode, saluran, dan waktu.
-//
-// 2. GET mengambil pengingat, riwayat, dan ringkasan stok milik pelanggan login.
-//
-// 3. POST/PUT menyimpan pengaturan manual atau otomatis setelah validasi.
-//
-// 4. Ganti $pengingatHistory dan seluruh penyimpanan JavaScript dengan API database.
-//
-// Pengujian:
-//
-// 5. Uji nilai nol, frekuensi tidak valid, pengingat duplikat, dan data pelanggan berbeda.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
+declare(strict_types=1);
+
+require_once __DIR__ . '/_bootstrap.php';
+
+$user = pelanggan_context($conn);
+$userId = (int) $user['id'];
+
+// Ambil pengaturan pengingat utama galon & custom milik pelanggan ini
+$mainReminder = null;
+$customReminders = [];
+$stmt = mysqli_prepare(
+    $conn,
+    'SELECT id, jenis, nama_item, jumlah, liter, frekuensi_hari, pemakaian_harian,
+            sisa_stok, mode, saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at
+     FROM pengingat
+     WHERE pelanggan_id = ?
+     ORDER BY id ASC'
+);
+mysqli_stmt_bind_param($stmt, 'i', $userId);
+mysqli_stmt_execute($stmt);
+$res = mysqli_stmt_get_result($stmt);
+while ($r = mysqli_fetch_assoc($res)) {
+    if ($r['jenis'] === 'galon' && $mainReminder === null) {
+        $mainReminder = $r;
+    } elseif ($r['jenis'] === 'custom') {
+        $customReminders[] = $r;
+    }
+}
+mysqli_stmt_close($stmt);
+
+// Hitung jumlah pesanan selesai untuk estimasi otomatis
+$doneStmt = mysqli_prepare($conn, 'SELECT COUNT(*) AS cnt FROM pesanan WHERE pelanggan_id = ? AND status = "selesai"');
+mysqli_stmt_bind_param($doneStmt, 'i', $userId);
+mysqli_stmt_execute($doneStmt);
+$doneCount = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($doneStmt))['cnt'] ?? 0);
+mysqli_stmt_close($doneStmt);
+
+// Ambil riwayat pengingat pelanggan
+$pengingatHistory = [];
+$hStmt = mysqli_prepare(
+    $conn,
+    'SELECT jenis, saluran, status, created_at
+     FROM pengingat_riwayat
+     WHERE pelanggan_id = ?
+     ORDER BY created_at DESC, id DESC
+     LIMIT 15'
+);
+mysqli_stmt_bind_param($hStmt, 'i', $userId);
+mysqli_stmt_execute($hStmt);
+$hRes = mysqli_stmt_get_result($hStmt);
+while ($hr = mysqli_fetch_assoc($hRes)) {
+    $pengingatHistory[] = [
+        'tanggal' => format_date_id($hr['created_at'], true),
+        'jenis' => (string) $hr['jenis'],
+        'saluran' => (string) $hr['saluran'],
+        'status' => (string) $hr['status'],
+    ];
+}
+mysqli_stmt_close($hStmt);
+
+$modeVal = $mainReminder['mode'] ?? 'manual';
+$galonCountVal = (int) ($mainReminder['jumlah'] ?? 2);
+$freqVal = (int) ($mainReminder['frekuensi_hari'] ?? 3);
+$dailyUsageVal = (int) ($mainReminder['pemakaian_harian'] ?? 1);
+$remainingVal = (int) ($mainReminder['sisa_stok'] ?? 2);
+$waChecked = ($mainReminder === null) || ((int) $mainReminder['saluran_whatsapp'] === 1);
+$appChecked = ($mainReminder === null) || ((int) $mainReminder['saluran_aplikasi'] === 1);
+$timeVal = (string) ($mainReminder['waktu_pengingat'] ?? '1 Hari');
+
+$csrfToken = csrf_token();
+$csrfJson = json_encode($csrfToken);
+
 $pageTitle = 'Pengingat';
 $activeMenu = 'pengingat';
 $layout = 'pelanggan';
+$footerScripts = [APP_BASE_URL . '/assets/js/auth.js'];
 
-$pengingatHistory = [
-    [
-        'tanggal' => '11 Des 2026, 08:00',
-        'jenis' => 'Air Galon',
-        'saluran' => 'WhatsApp',
-        'status' => 'Terkirim',
-    ],
-    [
-        'tanggal' => '09 Des 2026, 08:00',
-        'jenis' => 'Gas LPG',
-        'saluran' => 'Aplikasi',
-        'status' => 'Terkirim',
-    ],
-    [
-        'tanggal' => '28 Nov 2026, 08:00',
-        'jenis' => 'Gas LPG',
-        'saluran' => 'WhatsApp',
-        'status' => 'Gagal',
-    ],
-];
+$inlineScript = <<<JS
+(() => {
+  const csrfToken = {$csrfJson};
+  const form = document.getElementById('reminderForm');
+  if (!form) return;
 
-$inlineScript = <<<'JS'
-const reminderForm = document.getElementById('reminderForm');
+  const tabs = [...form.querySelectorAll('[data-tab]')];
+  const panels = [...form.querySelectorAll('[data-panel]')];
+  const modeInput = document.getElementById('mode');
+  const freqButtons = [...form.querySelectorAll('[data-frequency]')];
+  const freqInput = document.getElementById('frequency');
+  const addBtn = document.getElementById('addReminder');
+  const nameInput = document.getElementById('reminderName');
+  const litersInput = document.getElementById('reminderLiters');
+  const listEl = document.getElementById('reminderList');
+  const feedback = document.getElementById('reminderFeedback');
 
-if (reminderForm) {
-  const frequencyButtons = [...reminderForm.querySelectorAll('[data-frequency]')];
-  const frequencyInput = document.getElementById('frequency');
-  const addReminderButton = document.getElementById('addReminder');
-  const reminderName = document.getElementById('reminderName');
-  const reminderLiters = document.getElementById('reminderLiters');
-  const reminderList = document.getElementById('reminderList');
-  const reminderFeedback = document.getElementById('reminderFeedback');
+  function showMsg(msg, type = 'success') {
+    feedback.textContent = msg;
+    feedback.className = 'reminder-feedback ' + type;
+    feedback.hidden = false;
+  }
 
-  frequencyButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      frequencyButtons.forEach(otherButton => {
-        const selected = otherButton === button;
-        otherButton.classList.toggle('on', selected);
-        otherButton.setAttribute('aria-pressed', selected);
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', String(on));
       });
-      frequencyInput.value = button.dataset.frequency;
+      panels.forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
+      modeInput.value = tab.dataset.tab;
     });
   });
 
-  addReminderButton.addEventListener('click', () => {
-    const name = reminderName.value.trim();
-    const liters = reminderLiters.value.trim();
+  freqButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      freqButtons.forEach(b => {
+        const sel = b === btn;
+        b.classList.toggle('on', sel);
+        b.setAttribute('aria-pressed', String(sel));
+      });
+      freqInput.value = btn.dataset.frequency;
+    });
+  });
 
-    if (!name || !liters) {
-      reminderFeedback.textContent = 'Isi nama dan liter terlebih dahulu.';
-      reminderFeedback.className = 'reminder-feedback warning';
-      reminderFeedback.hidden = false;
+  addBtn.addEventListener('click', async () => {
+    const nama_item = nameInput.value.trim();
+    const liter = Number(litersInput.value);
+    if (!nama_item || !Number.isFinite(liter) || liter < 1) {
+      showMsg('Isi nama pengingat dan jumlah liter lebih dari 0.', 'warning');
       return;
     }
 
-    const item = document.createElement('li');
-    const itemName = document.createElement('b');
-    const itemLiters = document.createElement('span');
-    itemName.textContent = name;
-    itemLiters.textContent = `${liters} liter`;
-    item.append(itemName, itemLiters);
-    reminderList.appendChild(item);
-    reminderName.value = '';
-    reminderLiters.value = '';
-    reminderFeedback.textContent = 'Pengingat berhasil ditambahkan.';
-    reminderFeedback.className = 'reminder-feedback success';
-    reminderFeedback.hidden = false;
+    try {
+      const res = await fetch('api.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'fetch',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ action: 'pengingat_tambah', nama_item, liter }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showMsg(data.message || 'Gagal menambah pengingat.', 'warning');
+        return;
+      }
+      window.location.reload();
+    } catch {
+      showMsg('Terjadi kesalahan koneksi ke server.', 'warning');
+    }
   });
 
-  reminderForm.addEventListener('submit', event => {
-    event.preventDefault();
-    reminderFeedback.textContent = 'Pengaturan pengingat berhasil disimpan.';
-    reminderFeedback.className = 'reminder-feedback success';
-    reminderFeedback.hidden = false;
+  listEl.addEventListener('click', async e => {
+    const delBtn = e.target.closest('[data-delete-reminder]');
+    if (!delBtn) return;
+    try {
+      const res = await fetch('api.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'fetch',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ action: 'pengingat_hapus', id: Number(delBtn.dataset.deleteReminder) }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.location.reload();
+      } else {
+        showMsg(data.message || 'Gagal menghapus pengingat.', 'warning');
+      }
+    } catch {
+      showMsg('Terjadi kesalahan koneksi ke server.', 'warning');
+    }
   });
-}
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const res = await fetch('api.php', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'fetch',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({
+          action: 'pengingat_simpan',
+          mode: modeInput.value,
+          galon_count: Number(document.getElementById('galonCount').value),
+          frequency: Number(freqInput.value),
+          daily_usage: Number(document.getElementById('dailyUsage').value),
+          remaining_stock: Number(document.getElementById('remainingStock').value),
+          saluran_whatsapp: document.getElementById('whatsappChannel').checked,
+          saluran_aplikasi: document.getElementById('appChannel').checked,
+          reminder_time: document.getElementById('reminderTime').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showMsg(data.message || 'Gagal menyimpan pengaturan pengingat.', 'warning');
+        return;
+      }
+      showMsg(data.message || 'Pengaturan pengingat berhasil disimpan.', 'success');
+      setTimeout(() => window.location.reload(), 600);
+    } catch {
+      showMsg('Terjadi kesalahan koneksi ke server.', 'warning');
+    }
+  });
+})();
 JS;
 
 include __DIR__ . '/../layouts/header.php';
@@ -115,14 +227,13 @@ include __DIR__ . '/../layouts/header.php';
       <span class="stock-icon" aria-hidden="true">💧</span>
       <div>
         <h2>Air Galon</h2>
-        <span class="badge info">Manual</span>
+        <span class="badge info"><?= $modeVal === 'auto' ? 'Otomatis' : 'Manual' ?></span>
       </div>
-      <b>35%</b>
+      <b><?= $mainReminder !== null ? (int) $mainReminder['jumlah'] . ' gln' : '-' ?></b>
     </div>
-    <div class="stock-track"><i style="width:35%"></i></div>
     <div class="stock-meta">
-      <span>Estimasi habis<small>Menunggu konfirmasi</small></span>
-      <span>Sabtu, 12 Des 2026<small>1 Hari 6 Jam 20 Menit</small></span>
+      <span>Frekuensi<small><?= $mainReminder !== null ? 'Setiap ' . (int) $mainReminder['frekuensi_hari'] . ' hari' : 'Belum diatur' ?></small></span>
+      <span>Waktu pengingat<small><?= e($timeVal) ?> sebelum habis</small></span>
     </div>
   </article>
 
@@ -130,15 +241,14 @@ include __DIR__ . '/../layouts/header.php';
     <div class="stock-card-head">
       <span class="stock-icon" aria-hidden="true">♨</span>
       <div>
-        <h2>Gas LPG</h2>
-        <span class="badge ok">Otomatis</span>
+        <h2>Estimasi Otomatis</h2>
+        <span class="badge <?= $doneCount >= 2 ? 'ok' : 'info' ?>"><?= $doneCount >= 2 ? 'Aktif' : 'Menunggu data' ?></span>
       </div>
-      <b>15%</b>
+      <b><?= $doneCount ?>x</b>
     </div>
-    <div class="stock-track"><i style="width:15%"></i></div>
     <div class="stock-meta">
-      <span>Estimasi habis<small>Nyaris</small></span>
-      <span>Belum cukup data<small>Min. 2 pesanan selesai</small></span>
+      <span>Pesanan selesai<small><?= $doneCount >= 2 ? 'Data cukup untuk estimasi otomatis' : 'Min. 2 pesanan selesai' ?></small></span>
+      <span>Item tambahan<small><?= count($customReminders) ?> tersimpan</small></span>
     </div>
   </article>
 </section>
@@ -147,38 +257,48 @@ include __DIR__ . '/../layouts/header.php';
   <form id="reminderForm" class="card reminder-form">
     <h2>Pengaturan Pengingat</h2>
     <div class="seg" role="tablist" aria-label="Mode pengingat">
-      <button type="button" class="on" data-tab="manual" aria-selected="true" role="tab">Manual</button>
-      <button type="button" data-tab="auto" aria-selected="false" role="tab">Otomatis</button>
+      <button type="button" class="<?= $modeVal === 'manual' ? 'on' : '' ?>" data-tab="manual" aria-selected="<?= $modeVal === 'manual' ? 'true' : 'false' ?>" role="tab">Manual</button>
+      <button type="button" class="<?= $modeVal === 'auto' ? 'on' : '' ?>" data-tab="auto" aria-selected="<?= $modeVal === 'auto' ? 'true' : 'false' ?>" role="tab">Otomatis</button>
     </div>
-    <input type="hidden" name="mode" id="mode" value="manual">
+    <input type="hidden" name="mode" id="mode" value="<?= e($modeVal) ?>">
 
-    <div data-panel="manual">
+    <div data-panel="manual"<?= $modeVal === 'manual' ? '' : ' hidden' ?>>
       <label for="galonCount">Jumlah galon</label>
-      <input type="number" id="galonCount" name="galon_count" value="2" min="1" max="20">
+      <input type="number" id="galonCount" name="galon_count" value="<?= $galonCountVal ?>" min="1" max="20">
 
-      <span class="form-label">Perhitungan galon (liter per hari)</span>
+      <span class="form-label">Frekuensi pengingat (hari)</span>
       <div class="frequency-list" aria-label="Frekuensi pengingat">
-        <button type="button" data-frequency="1" aria-pressed="false">Adi 1 ×</button>
-        <button type="button" data-frequency="2" aria-pressed="false">Budi 2 ×</button>
-        <button type="button" class="on" data-frequency="3" aria-pressed="true">Paman 1 ×</button>
+        <?php foreach ([1 => 'Setiap 1 hari', 2 => 'Setiap 2 hari', 3 => 'Setiap 3 hari', 7 => 'Setiap 7 hari'] as $days => $lbl): ?>
+        <button type="button" class="<?= $freqVal === $days ? 'on' : '' ?>" data-frequency="<?= $days ?>" aria-pressed="<?= $freqVal === $days ? 'true' : 'false' ?>"><?= e($lbl) ?></button>
+        <?php endforeach; ?>
       </div>
-      <input type="hidden" id="frequency" name="frequency" value="3">
+      <input type="hidden" id="frequency" name="frequency" value="<?= $freqVal ?>">
 
       <div class="reminder-add">
         <label for="reminderName">Nama</label>
-        <input type="text" id="reminderName" placeholder="Contoh: Galon dapur">
+        <input type="text" id="reminderName" maxlength="100" placeholder="Contoh: Galon dapur">
         <label for="reminderLiters">Liter</label>
-        <input type="number" id="reminderLiters" min="1" placeholder="19">
+        <input type="number" id="reminderLiters" min="1" max="1000" placeholder="19">
         <button type="button" class="btn green" id="addReminder">Tambah</button>
       </div>
-      <ul class="reminder-list" id="reminderList" aria-label="Daftar pengingat tambahan"></ul>
+      <ul class="reminder-list" id="reminderList" aria-label="Daftar pengingat tambahan">
+        <?php foreach ($customReminders as $cr): ?>
+        <li>
+          <b><?= e($cr['nama_item']) ?></b>
+          <span>
+            <?= (int) $cr['liter'] ?> liter
+            <button type="button" class="btn-sm" data-delete-reminder="<?= (int) $cr['id'] ?>" style="margin-left:0.5rem;">Hapus</button>
+          </span>
+        </li>
+        <?php endforeach; ?>
+      </ul>
     </div>
 
-    <div data-panel="auto" hidden>
-      <label for="dailyUsage">Pemakaian harian</label>
-      <input type="number" id="dailyUsage" name="daily_usage" value="1" min="1" max="20">
+    <div data-panel="auto"<?= $modeVal === 'auto' ? '' : ' hidden' ?>>
+      <label for="dailyUsage">Pemakaian harian (galon/hari)</label>
+      <input type="number" id="dailyUsage" name="daily_usage" value="<?= $dailyUsageVal ?>" min="1" max="20">
       <label for="remainingStock">Sisa stok galon</label>
-      <input type="number" id="remainingStock" name="remaining_stock" value="2" min="0" max="20">
+      <input type="number" id="remainingStock" name="remaining_stock" value="<?= $remainingVal ?>" min="0" max="20">
       <p class="note">Pengingat otomatis dibuat berdasarkan pemakaian dan stok yang tersisa.</p>
     </div>
 
@@ -189,20 +309,20 @@ include __DIR__ . '/../layouts/header.php';
   <aside class="card reminder-channels">
     <h2>Saluran &amp; Waktu</h2>
     <label class="channel-row" for="whatsappChannel">
-      <span><b>WhatsApp</b><small>0812 - 3456 - 7890</small></span>
-      <input type="checkbox" id="whatsappChannel" checked>
+      <span><b>WhatsApp</b><small><?= e($user['no_hp'] ?: 'Belum diatur') ?></small></span>
+      <input type="checkbox" id="whatsappChannel" <?= $waChecked ? 'checked' : '' ?>>
       <i aria-hidden="true"></i>
     </label>
     <label class="channel-row" for="appChannel">
       <span><b>Notifikasi aplikasi</b><small>Push notification</small></span>
-      <input type="checkbox" id="appChannel" checked>
+      <input type="checkbox" id="appChannel" <?= $appChecked ? 'checked' : '' ?>>
       <i aria-hidden="true"></i>
     </label>
     <label for="reminderTime">Waktu pengingat</label>
     <select id="reminderTime" name="reminder_time">
-      <option>1 Hari</option>
-      <option>2 Hari</option>
-      <option>3 Hari</option>
+      <?php foreach (['1 Hari', '2 Hari', '3 Hari'] as $opt): ?>
+      <option value="<?= e($opt) ?>" <?= $timeVal === $opt ? 'selected' : '' ?>><?= e($opt) ?></option>
+      <?php endforeach; ?>
     </select>
   </aside>
 </section>
@@ -220,14 +340,20 @@ include __DIR__ . '/../layouts/header.php';
         </tr>
       </thead>
       <tbody>
+        <?php if ($pengingatHistory === []): ?>
+        <tr>
+          <td colspan="4" style="text-align:center;color:#6b7785;padding:1.25rem;">Belum ada riwayat pengingat.</td>
+        </tr>
+        <?php else: ?>
         <?php foreach ($pengingatHistory as $item): ?>
         <tr>
-          <td><?= htmlspecialchars($item['tanggal'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars($item['jenis'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars($item['saluran'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><span class="badge <?= $item['status'] === 'Gagal' ? 'bad' : 'ok' ?>"><?= htmlspecialchars($item['status'], ENT_QUOTES, 'UTF-8') ?></span></td>
+          <td><?= e($item['tanggal']) ?></td>
+          <td><?= e($item['jenis']) ?></td>
+          <td><?= e($item['saluran']) ?></td>
+          <td><span class="badge <?= $item['status'] === 'Gagal' ? 'bad' : 'ok' ?>"><?= e($item['status']) ?></span></td>
         </tr>
         <?php endforeach; ?>
+        <?php endif; ?>
       </tbody>
     </table>
   </div>
@@ -239,8 +365,8 @@ include __DIR__ . '/../layouts/header.php';
     <p>Pesan sebelum stok habis untuk tetap mendapatkan air bersih.</p>
   </div>
   <div>
-    <a class="btn-out" href="/aplikasi-depot-air/pelanggan/pemesanan.php">Cari Depot</a>
-    <a class="btn" href="/aplikasi-depot-air/pelanggan/pemesanan.php">Pesan Sekarang</a>
+    <a class="btn-out" href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">Cari Depot</a>
+    <a class="btn" href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">Pesan Sekarang</a>
   </div>
 </section>
 

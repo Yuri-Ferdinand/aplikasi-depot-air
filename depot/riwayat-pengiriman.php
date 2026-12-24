@@ -1,123 +1,159 @@
 <?php
-require_once __DIR__ . '/../includes/init_session.php';
-require_login('depot');
-// ================================
-// TODO BACKEND — Riwayat pengiriman depot
-// ================================
-//
-// 1. Ambil pesanan selesai atau dibatalkan milik depot pemilik login.
-//
-// 2. Tambahkan filter status, tanggal, pencarian, pagination, dan total pendapatan.
-//
-// 3. Buat endpoint detail pesanan dan ekspor CSV hanya untuk pesanan milik depot tersebut.
-//
-// 4. Ganti $riwayat dan seluruh angka statis dengan data database.
-//
-// Pengujian:
-//
-// 5. Uji periode kosong, filter tanggal, ekspor, detail pesanan sendiri, dan data depot lain ditolak.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
-// Data statis untuk tampilan demo.
-$riwayat = [
-    [
-        'id'        => 'PNR-1038',
-        'pelanggan' => 'Bu Rino',
-        'alamat'    => 'Perum Taman Kopo Blok C5',
-        'item'      => '8 galon',
-        'total'     => 80000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '14 Okt 2026, 09:30',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-    [
-        'id'        => 'PNR-1036',
-        'pelanggan' => 'Tekko Sinar Jaya',
-        'alamat'    => 'Jl. Jenderal Sudirman No. 4',
-        'item'      => '10 galon',
-        'total'     => 208000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '14 Okt 2026, 09:00',
-        'status'    => 'Dibatalkan',
-        'slug'      => 'dibatalkan',
-    ],
-    [
-        'id'        => 'PNR-1031',
-        'pelanggan' => 'Rumah Pak Hendra',
-        'alamat'    => 'Perum Legenda Malang',
-        'item'      => '3 galon',
-        'total'     => 45000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '13 Okt 2026, 08:15',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-    [
-        'id'        => 'PNR-1030',
-        'pelanggan' => 'Kos Anggraini',
-        'alamat'    => 'Jl. Jati Kulon, Kel. 2',
-        'item'      => '4 galon',
-        'total'     => 100000,
-        'kurir'     => 'Andi',
-        'tanggal'   => '13 Okt 2026, 17:00',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-    [
-        'id'        => 'PNR-1035',
-        'pelanggan' => 'Pak Budi',
-        'alamat'    => 'Komp. Taman Hoya Blok A4',
-        'item'      => '2 galon',
-        'total'     => 45000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '12 Okt 2026, 14:20',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-    [
-        'id'        => 'PNR-1034',
-        'pelanggan' => 'Warung Pak Dedi',
-        'alamat'    => 'Jl. Malibu No. 71',
-        'item'      => '4 galon',
-        'total'     => 90000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '12 Okt 2026, 10:50',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-    [
-        'id'        => 'PNR-1033',
-        'pelanggan' => 'Bu Lina',
-        'alamat'    => 'Perum Elisa Asri Blok C5',
-        'item'      => '3 galon',
-        'total'     => 45000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '11 Okt 2026, 14:30',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-    [
-        'id'        => 'PNR-1032',
-        'pelanggan' => 'Badai Bakso BB',
-        'alamat'    => 'Jl. Dapta Post No. 7',
-        'item'      => '5 galon',
-        'total'     => 100000,
-        'kurir'     => 'Budi',
-        'tanggal'   => '10 Okt 2026, 11:00',
-        'status'    => 'Selesai',
-        'slug'      => 'selesai',
-    ],
-];
+declare(strict_types=1);
 
-$pageTitle  = 'Riwayat Pengiriman';
-$layout     = 'depot';
+require_once __DIR__ . '/_bootstrap.php';
+
+$ctx = depot_context($conn);
+$depot = $ctx['depot'];
+$depotId = $depot !== null ? (int) $depot['id'] : 0;
+
+$search = trim((string) ($_GET['q'] ?? ''));
+$statusFilter = strtolower(trim((string) ($_GET['status'] ?? 'semua')));
+if (!in_array($statusFilter, ['semua', 'selesai', 'dibatalkan'], true)) {
+    $statusFilter = 'semua';
+}
+$dateFilter = trim((string) ($_GET['date'] ?? ''));
+if ($dateFilter !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFilter)) {
+    $dateFilter = '';
+}
+$requestedPage = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
+
+$stats = [
+    'total' => 0,
+    'selesai' => 0,
+    'dibatalkan' => 0,
+    'pendapatan' => 0,
+];
+$riwayat = [];
+$pagination = pagination_meta(0, 1, $perPage);
+
+if ($depotId > 0) {
+    // Statistik arsip (selesai & dibatalkan) milik depot ini
+    $stmt = mysqli_prepare(
+        $conn,
+        'SELECT
+            COUNT(*) AS total_all,
+            SUM(CASE WHEN status = "selesai" THEN 1 ELSE 0 END) AS total_selesai,
+            SUM(CASE WHEN status = "dibatalkan" THEN 1 ELSE 0 END) AS total_batal,
+            SUM(CASE WHEN status = "selesai" THEN total ELSE 0 END) AS total_pendapatan
+         FROM pesanan
+         WHERE depot_id = ? AND status IN ("selesai", "dibatalkan")'
+    );
+    mysqli_stmt_bind_param($stmt, 'i', $depotId);
+    mysqli_stmt_execute($stmt);
+    $sRow = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt)) ?: [];
+    mysqli_stmt_close($stmt);
+
+    $stats = [
+        'total' => (int) ($sRow['total_all'] ?? 0),
+        'selesai' => (int) ($sRow['total_selesai'] ?? 0),
+        'dibatalkan' => (int) ($sRow['total_batal'] ?? 0),
+        'pendapatan' => (int) ($sRow['total_pendapatan'] ?? 0),
+    ];
+
+    $where = ['p.depot_id = ?'];
+    $params = [$depotId];
+    $types = 'i';
+
+    if ($statusFilter === 'selesai' || $statusFilter === 'dibatalkan') {
+        $where[] = 'p.status = ?';
+        $params[] = $statusFilter;
+        $types .= 's';
+    } else {
+        $where[] = 'p.status IN ("selesai", "dibatalkan")';
+    }
+
+    if ($dateFilter !== '') {
+        $where[] = 'DATE(p.created_at) = ?';
+        $params[] = $dateFilter;
+        $types .= 's';
+    }
+
+    if ($search !== '') {
+        $like = '%' . $search . '%';
+        $where[] = '(p.kode_pesanan LIKE ? OR p.nama_penerima LIKE ? OR u.nama LIKE ? OR p.alamat_pengiriman LIKE ?)';
+        array_push($params, $like, $like, $like, $like);
+        $types .= 'ssss';
+    }
+
+    $whereSql = 'WHERE ' . implode(' AND ', $where);
+
+    $cStmt = mysqli_prepare(
+        $conn,
+        'SELECT COUNT(*) AS total FROM pesanan p LEFT JOIN users u ON u.id = p.pelanggan_id ' . $whereSql
+    );
+    mysqli_stmt_bind_param($cStmt, $types, ...$params);
+    mysqli_stmt_execute($cStmt);
+    $totalFiltered = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($cStmt))['total'] ?? 0);
+    mysqli_stmt_close($cStmt);
+
+    $pagination = pagination_meta($totalFiltered, $requestedPage, $perPage);
+
+    $lStmt = mysqli_prepare(
+        $conn,
+        'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
+                p.total, p.kurir, p.status, p.created_at,
+                u.nama AS pelanggan_nama
+         FROM pesanan p
+         LEFT JOIN users u ON u.id = p.pelanggan_id
+         ' . $whereSql . '
+         ORDER BY p.created_at DESC, p.id DESC
+         LIMIT ? OFFSET ?'
+    );
+    $listTypes = $types . 'ii';
+    $listParams = array_merge($params, [$pagination['per_page'], $pagination['offset']]);
+    mysqli_stmt_bind_param($lStmt, $listTypes, ...$listParams);
+    mysqli_stmt_execute($lStmt);
+    $lRes = mysqli_stmt_get_result($lStmt);
+    $rows = [];
+    $orderIds = [];
+    while ($r = mysqli_fetch_assoc($lRes)) {
+        $rows[] = $r;
+        $orderIds[] = (int) $r['id'];
+    }
+    mysqli_stmt_close($lStmt);
+
+    $itemsMap = depot_items_by_order($conn, $orderIds);
+    foreach ($rows as $r) {
+        $pid = (int) $r['id'];
+        $isDone = $r['status'] === 'selesai';
+        $riwayat[] = [
+            'db_id' => $pid,
+            'id' => depot_order_code($r),
+            'pelanggan' => (string) ($r['pelanggan_nama'] ?: $r['nama_penerima']),
+            'alamat' => (string) $r['alamat_pengiriman'],
+            'item' => $itemsMap[$pid]['text'] ?? '-',
+            'total' => (int) $r['total'],
+            'kurir' => (string) ($r['kurir'] ?: '-'),
+            'tanggal' => format_date_id($r['created_at'], true),
+            'status' => $isDone ? 'Selesai' : 'Dibatalkan',
+            'slug' => $isDone ? 'selesai' : 'dibatalkan',
+        ];
+    }
+}
+
+$buildUrl = static function (array $overrides) use ($search, $statusFilter, $dateFilter): string {
+    $params = array_merge(['q' => $search, 'status' => $statusFilter, 'date' => $dateFilter], $overrides);
+    $params = array_filter($params, static fn($v) => $v !== '' && $v !== null);
+    return '?' . http_build_query($params);
+};
+
+$exportQuery = http_build_query(array_filter([
+    'action' => 'export_csv',
+    'status' => $statusFilter,
+    'q' => $search,
+    'date' => $dateFilter,
+], static fn($v) => $v !== ''));
+
+$pageTitle = 'Riwayat Pengiriman';
+$layout = 'depot';
 $activeMenu = 'riwayat';
-$pageCss    = 'riwayat-pengiriman.css';
+$pageCss = 'riwayat-pengiriman.css';
 include __DIR__ . '/../layouts/header.php';
 ?>
+
+  <?= depot_status_notice($depot) ?>
 
   <!-- Banner -->
   <section class="banner-riwayat mb-4">
@@ -133,8 +169,8 @@ include __DIR__ . '/../layouts/header.php';
             <div class="stat-icon total"><i class="bi bi-box-seam"></i></div>
             <span class="stat-label">Total Pengiriman</span>
           </div>
-          <h2 class="stat-value">8</h2>
-          <span class="stat-sub">Data contoh</span>
+          <h2 class="stat-value"><?= $stats['total'] ?></h2>
+          <span class="stat-sub">arsip selesai &amp; batal</span>
         </div>
       </div>
     </div>
@@ -145,7 +181,7 @@ include __DIR__ . '/../layouts/header.php';
             <div class="stat-icon selesai"><i class="bi bi-check-circle"></i></div>
             <span class="stat-label">Selesai</span>
           </div>
-          <h2 class="stat-value">7</h2>
+          <h2 class="stat-value"><?= $stats['selesai'] ?></h2>
           <span class="stat-sub">telah berhasil</span>
         </div>
       </div>
@@ -157,7 +193,7 @@ include __DIR__ . '/../layouts/header.php';
             <div class="stat-icon dibatalkan"><i class="bi bi-x-circle"></i></div>
             <span class="stat-label">Dibatalkan</span>
           </div>
-          <h2 class="stat-value">1</h2>
+          <h2 class="stat-value"><?= $stats['dibatalkan'] ?></h2>
           <span class="stat-sub">dari total</span>
         </div>
       </div>
@@ -169,7 +205,7 @@ include __DIR__ . '/../layouts/header.php';
             <div class="stat-icon pendapatan"><i class="bi bi-wallet2"></i></div>
             <span class="stat-label">Total Pendapatan</span>
           </div>
-          <h2 class="stat-value smaller">Rp 515.000</h2>
+          <h2 class="stat-value smaller"><?= e(format_rupiah($stats['pendapatan'])) ?></h2>
           <span class="stat-sub">dari pesanan selesai</span>
         </div>
       </div>
@@ -183,31 +219,36 @@ include __DIR__ . '/../layouts/header.php';
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div class="filter-tabs">
-          <button class="filter-tab active" data-filter="semua">
-            Semua <span class="badge-count">8</span>
-          </button>
-          <button class="filter-tab" data-filter="selesai">
+          <a class="filter-tab text-decoration-none <?= $statusFilter === 'semua' ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => 'semua', 'page' => 1])) ?>">
+            Semua <span class="badge-count"><?= $stats['total'] ?></span>
+          </a>
+          <a class="filter-tab text-decoration-none <?= $statusFilter === 'selesai' ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => 'selesai', 'page' => 1])) ?>">
             <i class="bi bi-circle-fill text-success" style="font-size:.45rem"></i> Selesai
-            <span class="badge-count">7</span>
-          </button>
-          <button class="filter-tab" data-filter="dibatalkan">
+            <span class="badge-count"><?= $stats['selesai'] ?></span>
+          </a>
+          <a class="filter-tab text-decoration-none <?= $statusFilter === 'dibatalkan' ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => 'dibatalkan', 'page' => 1])) ?>">
             <i class="bi bi-circle-fill text-danger" style="font-size:.45rem"></i> Dibatalkan
-            <span class="badge-count">1</span>
-          </button>
+            <span class="badge-count"><?= $stats['dibatalkan'] ?></span>
+          </a>
         </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
+        <form class="d-flex align-items-center gap-2 flex-wrap" method="get" action="riwayat-pengiriman.php">
+          <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
           <div class="search-box">
             <i class="bi bi-search"></i>
-            <input type="search" class="form-control" placeholder="Cari pesanan / pelanggan" id="searchInput">
+            <input type="search" class="form-control" name="q" value="<?= e($search) ?>" placeholder="Cari pesanan / pelanggan">
           </div>
           <div class="date-filter d-flex align-items-center gap-2">
-            <input type="date" class="form-control" id="dateFilter" value="2026-10-14">
-            <button class="btn-ekspor" id="btnEkspor" type="button">
-              <i class="bi bi-download"></i> Ekspor
-            </button>
+            <input type="date" class="form-control" name="date" value="<?= e($dateFilter) ?>">
+            <button class="btn btn-sm btn-primary" type="submit">Filter</button>
+            <?php if ($search !== '' || $dateFilter !== '' || $statusFilter !== 'semua'): ?>
+            <a class="btn btn-sm btn-outline-secondary" href="riwayat-pengiriman.php">Reset</a>
+            <?php endif; ?>
+            <a class="btn-ekspor text-decoration-none" href="api.php?<?= e($exportQuery) ?>">
+              <i class="bi bi-download"></i> Ekspor CSV
+            </a>
           </div>
-        </div>
+        </form>
       </div>
 
       <div class="table-responsive">
@@ -226,43 +267,57 @@ include __DIR__ . '/../layouts/header.php';
             </tr>
           </thead>
           <tbody id="tableBody">
+            <?php if ($riwayat === []): ?>
+            <tr>
+              <td colspan="9" class="text-center text-muted py-4">Tidak ada riwayat pengiriman untuk filter ini.</td>
+            </tr>
+            <?php else: ?>
             <?php foreach ($riwayat as $r): ?>
-            <tr data-status="<?= htmlspecialchars($r['slug'], ENT_QUOTES, 'UTF-8') ?>">
-              <td><span class="text-primary fw-semibold"><?= htmlspecialchars($r['id'], ENT_QUOTES, 'UTF-8') ?></span></td>
-              <td class="fw-medium"><?= htmlspecialchars($r['pelanggan'], ENT_QUOTES, 'UTF-8') ?></td>
-              <td class="text-muted" style="max-width:200px"><?= htmlspecialchars($r['alamat'], ENT_QUOTES, 'UTF-8') ?></td>
-              <td><?= htmlspecialchars($r['item'], ENT_QUOTES, 'UTF-8') ?></td>
-              <td class="fw-medium">Rp <?= number_format($r['total'], 0, ',', '.') ?></td>
-              <td><?= htmlspecialchars($r['kurir'], ENT_QUOTES, 'UTF-8') ?></td>
-              <td class="text-muted small"><?= htmlspecialchars($r['tanggal'], ENT_QUOTES, 'UTF-8') ?></td>
+            <tr data-status="<?= e($r['slug']) ?>">
+              <td><span class="text-primary fw-semibold"><?= e($r['id']) ?></span></td>
+              <td class="fw-medium"><?= e($r['pelanggan']) ?></td>
+              <td class="text-muted" style="max-width:200px"><?= e($r['alamat']) ?></td>
+              <td><?= e($r['item']) ?></td>
+              <td class="fw-medium"><?= e(format_rupiah($r['total'])) ?></td>
+              <td><?= e($r['kurir']) ?></td>
+              <td class="text-muted small"><?= e($r['tanggal']) ?></td>
               <td>
-                <span class="status-badge status-<?= htmlspecialchars($r['slug'], ENT_QUOTES, 'UTF-8') ?>">
+                <span class="status-badge status-<?= e($r['slug']) ?>">
                   <span class="dot"></span>
-                  <?= htmlspecialchars($r['status'], ENT_QUOTES, 'UTF-8') ?>
+                  <?= e($r['status']) ?>
                 </span>
               </td>
               <td>
-                <a href="#" class="btn-detail" onclick="showDetail(this, event)" title="Lihat detail">Detail</a>
+                <a href="#" class="btn-detail" data-order-id="<?= (int) $r['db_id'] ?>" onclick="showDetail(this, event)" title="Lihat detail">Detail</a>
               </td>
             </tr>
             <?php endforeach; ?>
+            <?php endif; ?>
           </tbody>
         </table>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
         <span class="pagination-info">
-          Menampilkan 8 dari 8 riwayat
+          Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> riwayat
         </span>
+        <?php if ($pagination['total_pages'] > 1): ?>
         <nav aria-label="Halaman riwayat pengiriman">
           <ul class="pagination pagination-sm mb-0">
-            <li class="page-item disabled"><a class="page-link" href="#">&laquo; Sebelumnya</a></li>
-            <li class="page-item active"><a class="page-link" href="#">1</a></li>
-            <li class="page-item"><a class="page-link" href="#">2</a></li>
-            <li class="page-item"><a class="page-link" href="#">3</a></li>
-            <li class="page-item"><a class="page-link" href="#">Berikutnya &raquo;</a></li>
+            <li class="page-item <?= $pagination['page'] <= 1 ? 'disabled' : '' ?>">
+              <a class="page-link" href="<?= e($buildUrl(['page' => max(1, $pagination['page'] - 1)])) ?>">&laquo; Sebelumnya</a>
+            </li>
+            <?php for ($pg = 1; $pg <= $pagination['total_pages']; $pg++): ?>
+            <li class="page-item <?= $pg === $pagination['page'] ? 'active' : '' ?>">
+              <a class="page-link" href="<?= e($buildUrl(['page' => $pg])) ?>"><?= $pg ?></a>
+            </li>
+            <?php endfor; ?>
+            <li class="page-item <?= $pagination['page'] >= $pagination['total_pages'] ? 'disabled' : '' ?>">
+              <a class="page-link" href="<?= e($buildUrl(['page' => min($pagination['total_pages'], $pagination['page'] + 1)])) ?>">Berikutnya &raquo;</a>
+            </li>
           </ul>
         </nav>
+        <?php endif; ?>
       </div>
     </div>
   </div>
@@ -285,69 +340,56 @@ include __DIR__ . '/../layouts/header.php';
 
 <?php
 $inlineScript = <<<'JS'
-const historyFilterTabs = document.querySelectorAll('.filter-tab');
-const deliveryHistoryRows = document.querySelectorAll('#tableBody tr');
-const historySearchInput = document.getElementById('searchInput');
-
-historyFilterTabs.forEach(tab => {
-  tab.addEventListener('click', () => {
-    historyFilterTabs.forEach(otherTab => otherTab.classList.remove('active'));
-    tab.classList.add('active');
-
-    const selectedFilter = tab.dataset.filter;
-    deliveryHistoryRows.forEach(row => {
-      const shouldShowRow =
-        selectedFilter === 'semua' || row.dataset.status === selectedFilter;
-      row.style.display = shouldShowRow ? '' : 'none';
-    });
-
-    updateVisibleHistoryCount();
-  });
-});
-
-historySearchInput?.addEventListener('input', () => {
-  const searchTerm = historySearchInput.value.toLowerCase();
-
-  deliveryHistoryRows.forEach(row => {
-    const matchesSearch = row.textContent.toLowerCase().includes(searchTerm);
-    row.style.display = matchesSearch ? '' : 'none';
-  });
-
-  updateVisibleHistoryCount();
-});
-
-function showDetail(detailLink, event) {
+async function showDetail(detailLink, event) {
   event.preventDefault();
-  const row = detailLink.closest('tr');
-  const cells = row.querySelectorAll('td');
-  const detailMarkup = `
-    <table class="table table-borderless table-sm mb-0">
-      <tr><td class="text-muted" style="width:40%">ID Pesanan</td><td class="fw-semibold">${cells[0].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Pelanggan</td><td>${cells[1].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Alamat</td><td>${cells[2].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Item</td><td>${cells[3].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Total</td><td class="fw-semibold">${cells[4].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Kurir</td><td>${cells[5].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Tanggal</td><td>${cells[6].textContent.trim()}</td></tr>
-      <tr><td class="text-muted">Status</td><td>${cells[7].innerHTML}</td></tr>
-    </table>`;
-  document.getElementById('detailBody').innerHTML = detailMarkup;
-  new bootstrap.Modal(document.getElementById('detailModal')).show();
+  const orderId = detailLink.dataset.orderId;
+  const detailBody = document.getElementById('detailBody');
+  detailBody.textContent = 'Memuat detail pesanan...';
+  const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+  modal.show();
+
+  try {
+    const res = await fetch(`api.php?action=order_detail&id=${encodeURIComponent(orderId)}`, {
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' }
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      detailBody.textContent = data.message || 'Gagal memuat detail pesanan.';
+      return;
+    }
+
+    const o = data.order;
+    const table = document.createElement('table');
+    table.className = 'table table-borderless table-sm mb-0';
+    const fields = [
+      ['ID Pesanan', o.kode],
+      ['Pelanggan', o.pelanggan],
+      ['WhatsApp', o.wa_pelanggan || '-'],
+      ['Alamat', o.alamat],
+      ['Item', o.item_ringkas],
+      ['Total', o.total_formatted],
+      ['Pembayaran', o.pembayaran],
+      ['Kurir', o.kurir],
+      ['Tanggal', o.tanggal],
+      ['Status', o.status_label],
+      ['Catatan', o.catatan || '-'],
+    ];
+    fields.forEach(([label, val]) => {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.className = 'text-muted';
+      td1.style.width = '38%';
+      td1.textContent = label;
+      const td2 = document.createElement('td');
+      td2.textContent = val;
+      tr.append(td1, td2);
+      table.appendChild(tr);
+    });
+    detailBody.replaceChildren(table);
+  } catch {
+    detailBody.textContent = 'Terjadi kesalahan koneksi ke server.';
+  }
 }
-
-function updateVisibleHistoryCount() {
-  const visibleCount = document.querySelectorAll(
-    '#tableBody tr:not([style*="display: none"])'
-  ).length;
-  const totalCount = deliveryHistoryRows.length;
-
-  document.querySelector('.pagination-info').textContent =
-    'Menampilkan ' + visibleCount + ' dari ' + totalCount + ' riwayat';
-}
-
-document.getElementById('btnEkspor')?.addEventListener('click', () => {
-  alert('Fitur ekspor akan segera tersedia.');
-});
 JS;
 include __DIR__ . '/../layouts/footer.php';
 ?>

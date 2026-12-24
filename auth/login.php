@@ -1,58 +1,46 @@
 <?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/init_session.php';
 require_once __DIR__ . '/../includes/config.php';
 
-// ================================
-// TODO BACKEND — Halaman login
-// ================================
-//
-// 1. Pastikan request POST hanya menerima email dan password.
-//
-// 2. Cari users berdasarkan email dan pastikan kolom aktif bernilai aktif.
-//
-// 3. Cocokkan password menggunakan password_verify() terhadap kolom password.
-//
-// 4. Setelah berhasil, simpan user_id, name, email, dan role ke session.
-//
-// 5. Arahkan pelanggan ke /pelanggan/dashboard.php, depot ke /depot/dashboard.php, dan admin ke /admin/dashboard.php.
-//
-// Pengujian:
-//
-// 6. Uji email salah, password salah, akun nonaktif, akun valid, dan role yang berbeda.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
+// Redirect users who already have an active session.
+$activeUser = current_user();
+if ($activeUser !== null) {
+    header('Location: ' . APP_BASE_URL . role_dashboard_path($activeUser['role']));
+    exit;
+}
+
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email'] ?? $_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $csrf = extract_csrf_token($_POST);
+    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+    $password = (string) ($_POST['password'] ?? '');
 
-    $stmt = mysqli_prepare($conn, 'SELECT id, nama, email, password, role, aktif FROM users WHERE email = ? LIMIT 1');
-    mysqli_stmt_bind_param($stmt, 's', $email);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
-    $user = mysqli_fetch_assoc($result);
-
-    if (!$user || !$user['aktif']) {
-        $error = 'Email atau password salah.';
-    } elseif (!password_verify($password, $user['password'])) {
-        $error = 'Email atau password salah.';
+    if (!verify_csrf($csrf)) {
+        $error = 'Token keamanan tidak valid. Muat ulang halaman lalu coba login kembali.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+        $error = 'Email dan password wajib diisi dengan format yang valid.';
     } else {
-        session_start();
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id'];
-        $_SESSION['name'] = $user['nama'];
-        $_SESSION['email'] = $user['email'];
-        $_SESSION['role'] = $user['role'];
+        $stmt = mysqli_prepare($conn, 'SELECT id, nama, email, password, role, aktif FROM users WHERE email = ? LIMIT 1');
+        mysqli_stmt_bind_param($stmt, 's', $email);
+        mysqli_stmt_execute($stmt);
+        $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
 
-        $targets = [
-            'pelanggan' => '/pelanggan/dashboard.php',
-            'depot' => '/depot/dashboard.php',
-            'admin' => '/admin/dashboard.php',
-        ];
-        header('Location: /aplikasi-depot-air' . ($targets[$user['role']] ?? '/'));
-        exit;
+        if (!$user || (int) $user['aktif'] !== 1 || !password_verify($password, (string) $user['password'])) {
+            $error = 'Email atau password salah, atau akun sedang dinonaktifkan.';
+        } else {
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = (int) $user['id'];
+            $_SESSION['name'] = (string) $user['nama'];
+            $_SESSION['email'] = (string) $user['email'];
+            $_SESSION['role'] = (string) $user['role'];
+
+            header('Location: ' . APP_BASE_URL . role_dashboard_path((string) $user['role']));
+            exit;
+        }
     }
 }
 
@@ -64,23 +52,24 @@ include __DIR__ . '/../layouts/header.php';
   <div class="water" aria-hidden="true"></div>
   <main class="side-form">
     <form id="formLogin" class="lf" method="post">
+      <?= csrf_field() ?>
       <h1>Login Form</h1>
       <p class="sub">Masuk ke halaman dashboard</p>
 
       <?php if ($error !== ''): ?>
-      <p class="auth-error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+      <p class="auth-error" role="alert"><?= e($error) ?></p>
       <?php endif; ?>
 
       <label for="username">Email</label>
-      <input id="username" name="email" type="email" required autocomplete="username" value="<?= htmlspecialchars($_POST['email'] ?? $_POST['username'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+      <input id="username" name="email" type="email" required autocomplete="username" value="<?= e($_POST['email'] ?? '') ?>">
 
       <label for="password">Password</label>
       <input id="password" name="password" type="password" required autocomplete="current-password">
 
       <button type="submit" class="btn">Login</button>
 
-      <p class="c">Belum punya akun? <a href="/aplikasi-depot-air/auth/daftar.php">Daftar Akun</a></p>
-      <p class="c"><a href="/aplikasi-depot-air/auth/register-depot.php">Daftar sebagai pemilik depot</a></p>
+      <p class="c">Belum punya akun? <a href="<?= e(APP_BASE_URL . '/auth/daftar.php') ?>">Daftar Akun</a></p>
+      <p class="c"><a href="<?= e(APP_BASE_URL . '/auth/register-depot.php') ?>">Daftar sebagai pemilik depot</a></p>
       <hr>
       <p class="c small">©Aplikasi Pengelolaan Depot Air - 2026</p>
     </form>

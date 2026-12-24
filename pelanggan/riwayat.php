@@ -1,183 +1,204 @@
 <?php
-require_once __DIR__ . '/../includes/init_session.php';
-require_login('pelanggan');
-// ================================
-// TODO BACKEND — Riwayat pesanan pelanggan
-// ================================
-//
-// 1. Buat GET /api/pesanan-saya dengan filter pencarian, status, produk, dan pagination.
-//
-// 2. Ambil pesanan dan pesanan_item milik session user_id dari tabel database.
-//
-// 3. Batasi detail pesanan agar pelanggan tidak dapat membaca pesanan milik pengguna lain.
-//
-// 4. Gunakan status backend yang jelas dan jangan menampilkan "Terkirim" untuk status "disiapkan".
-//
-// Pengujian:
-//
-// 5. Uji filter kosong, pagination, data milik sendiri, dan percobaan akses pesanan orang lain.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
-// Data demo riwayat pemesanan (frontend preview)
-$pesanan = [
-    [
-        'id'       => 'WP-10007',
-        'tanggal'  => '1 Desember 2026',
-        'waktu'    => '07:45',
-        'ts'       => 1796111100,
-        'items'    => [
-            ['produk' => 'Galon Air', 'varian' => 'Aqua (19L)',               'jumlah' => 2],
-            ['produk' => 'Gas LPG',   'varian' => 'Gas Melon 3 kg (Subsidi)', 'jumlah' => 1],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Air Segar',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 58000,
-        'bayar'    => 'Transfer',
-        'lunas'    => false,
-        'status'   => 'Diproses',
-    ],
-    [
-        'id'       => 'WP-10006',
-        'tanggal'  => '30 November 2026',
-        'waktu'    => '14:30',
-        'ts'       => 1796049000,
-        'items'    => [
-            ['produk' => 'Gas LPG', 'varian' => 'Gas Melon 3 kg (Subsidi)', 'jumlah' => 3],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Tirta Murni',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 66000,
-        'bayar'    => 'Transfer',
-        'lunas'    => true,
-        'status'   => 'Dikirim',
-    ],
-    [
-        'id'       => 'WP-10005',
-        'tanggal'  => '28 November 2026',
-        'waktu'    => '09:15',
-        'ts'       => 1795857300,
-        'items'    => [
-            ['produk' => 'Galon Air', 'varian' => 'Aqua (19L)', 'jumlah' => 2],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Air Segar',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 36000,
-        'bayar'    => 'Tunai',
-        'lunas'    => true,
-        'status'   => 'Selesai',
-    ],
-    [
-        'id'       => 'WP-10004',
-        'tanggal'  => '26 November 2026',
-        'waktu'    => '13:10',
-        'ts'       => 1795698600,
-        'items'    => [
-            ['produk' => 'Galon Air', 'varian' => 'Aqua (19L)', 'jumlah' => 1],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Aqua Jaya',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 18000,
-        'bayar'    => 'Transfer',
-        'lunas'    => false,
-        'status'   => 'Dibatalkan',
-    ],
-    [
-        'id'       => 'WP-10002',
-        'tanggal'  => '23 November 2026',
-        'waktu'    => '16:40',
-        'ts'       => 1795452000,
-        'items'    => [
-            ['produk' => 'Galon Air', 'varian' => 'Le Minerale (19L)', 'jumlah' => 3],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Air Segar',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 54000,
-        'bayar'    => 'QRIS',
-        'lunas'    => true,
-        'status'   => 'Selesai',
-    ],
-    [
-        'id'       => 'WP-10003',
-        'tanggal'  => '19 November 2026',
-        'waktu'    => '08:20',
-        'ts'       => 1795076400,
-        'items'    => [
-            ['produk' => 'Gas LPG', 'varian' => 'Gas Melon 3 kg (Subsidi)', 'jumlah' => 1],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Tirta Murni',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 22000,
-        'bayar'    => 'Tunai',
-        'lunas'    => true,
-        'status'   => 'Selesai',
-    ],
-    [
-        'id'       => 'WP-10001',
-        'tanggal'  => '16 November 2026',
-        'waktu'    => '10:05',
-        'ts'       => 1794823500,
-        'items'    => [
-            ['produk' => 'Galon Air', 'varian' => 'Aqua (19L)', 'jumlah' => 1],
-        ],
-        'penerima' => 'Raihan Nawawi',
-        'depot'    => 'Depot Air Segar',
-        'alamat'   => 'Perumahan Citra Indah Blok B No. 12, Batam Center',
-        'total'    => 18000,
-        'bayar'    => 'Tunai',
-        'lunas'    => true,
-        'status'   => 'Selesai',
-    ],
-];
+declare(strict_types=1);
 
-$badge_kelas = [
-    'Selesai'    => 'ok',
-    'Dikirim'    => 'info',
-    'Diproses'   => 'warn',
-    'Dibatalkan' => 'bad',
-];
+require_once __DIR__ . '/_bootstrap.php';
 
-$pageTitle  = 'Riwayat Pemesanan';
+$user = pelanggan_context($conn);
+$userId = (int) $user['id'];
+
+$statusLabels = order_status_labels();
+$search = trim((string) ($_GET['q'] ?? ''));
+$statusFilter = (string) ($_GET['status'] ?? '');
+if ($statusFilter !== '' && !isset($statusLabels[$statusFilter])) {
+    $statusFilter = '';
+}
+$produkFilter = (string) ($_GET['produk'] ?? '');
+if (!in_array($produkFilter, ['', 'galon', 'gas'], true)) {
+    $produkFilter = '';
+}
+$sortOrder = ($_GET['urut'] ?? 'baru') === 'lama' ? 'lama' : 'baru';
+$requestedPage = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
+
+// Ringkasan total pesanan & pengeluaran pelanggan
+$sStmt = mysqli_prepare(
+    $conn,
+    'SELECT COUNT(*) AS total_pesanan,
+            SUM(CASE WHEN status <> "dibatalkan" THEN total ELSE 0 END) AS total_pengeluaran
+     FROM pesanan WHERE pelanggan_id = ?'
+);
+mysqli_stmt_bind_param($sStmt, 'i', $userId);
+mysqli_stmt_execute($sStmt);
+$sRow = mysqli_fetch_assoc(mysqli_stmt_get_result($sStmt)) ?: [];
+mysqli_stmt_close($sStmt);
+
+$totalSemuaPesanan = (int) ($sRow['total_pesanan'] ?? 0);
+$totalPengeluaran = (int) ($sRow['total_pengeluaran'] ?? 0);
+
+// Bangun WHERE clause
+$where = ['p.pelanggan_id = ?'];
+$params = [$userId];
+$types = 'i';
+
+if ($statusFilter !== '') {
+    $where[] = 'p.status = ?';
+    $params[] = $statusFilter;
+    $types .= 's';
+}
+
+if ($produkFilter !== '') {
+    $where[] = 'EXISTS (SELECT 1 FROM pesanan_item pi WHERE pi.pesanan_id = p.id AND pi.jenis_produk = ?)';
+    $params[] = $produkFilter;
+    $types .= 's';
+}
+
+if ($search !== '') {
+    $like = '%' . $search . '%';
+    $where[] = '(p.kode_pesanan LIKE ? OR p.nama_depot LIKE ? OR p.alamat_pengiriman LIKE ? OR EXISTS (SELECT 1 FROM pesanan_item pi2 WHERE pi2.pesanan_id = p.id AND pi2.nama_produk LIKE ?))';
+    array_push($params, $like, $like, $like, $like);
+    $types .= 'ssss';
+}
+
+$whereSql = 'WHERE ' . implode(' AND ', $where);
+
+$cStmt = mysqli_prepare($conn, 'SELECT COUNT(*) AS total FROM pesanan p ' . $whereSql);
+mysqli_stmt_bind_param($cStmt, $types, ...$params);
+mysqli_stmt_execute($cStmt);
+$totalFiltered = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($cStmt))['total'] ?? 0);
+mysqli_stmt_close($cStmt);
+
+$pagination = pagination_meta($totalFiltered, $requestedPage, $perPage);
+$orderSql = $sortOrder === 'lama' ? 'ORDER BY p.created_at ASC, p.id ASC' : 'ORDER BY p.created_at DESC, p.id DESC';
+
+$lStmt = mysqli_prepare(
+    $conn,
+    'SELECT p.id, p.kode_pesanan, p.nama_depot, p.nama_penerima, p.alamat_pengiriman,
+            p.total, p.metode_pembayaran, p.is_lunas, p.status, p.created_at
+     FROM pesanan p
+     ' . $whereSql . '
+     ' . $orderSql . '
+     LIMIT ? OFFSET ?'
+);
+$listTypes = $types . 'ii';
+$listParams = array_merge($params, [$pagination['per_page'], $pagination['offset']]);
+mysqli_stmt_bind_param($lStmt, $listTypes, ...$listParams);
+mysqli_stmt_execute($lStmt);
+$res = mysqli_stmt_get_result($lStmt);
+$rows = [];
+$ids = [];
+while ($r = mysqli_fetch_assoc($res)) {
+    $rows[] = $r;
+    $ids[] = (int) $r['id'];
+}
+mysqli_stmt_close($lStmt);
+
+$itemsMap = pelanggan_items_by_order($conn, $ids);
+
+$buildUrl = static function (array $overrides) use ($search, $statusFilter, $produkFilter, $sortOrder): string {
+    $params = array_merge([
+        'q' => $search,
+        'status' => $statusFilter,
+        'produk' => $produkFilter,
+        'urut' => $sortOrder,
+    ], $overrides);
+    $params = array_filter($params, static fn($v) => $v !== '' && $v !== null);
+    return '?' . http_build_query($params);
+};
+
+$pageTitle = 'Riwayat Pemesanan';
 $activeMenu = 'riwayat';
-$layout     = 'pelanggan';
+$layout = 'pelanggan';
+$footerScripts = [APP_BASE_URL . '/assets/js/auth.js'];
+$inlineScript = <<<'JS'
+(() => {
+  const dialog = document.getElementById('detail');
+  const dBody = document.getElementById('dBody');
+  const dTutup = document.getElementById('dTutup');
+  if (!dialog) return;
+
+  const labels = {
+    id: 'ID Pesanan',
+    tanggal: 'Tanggal',
+    produk: 'Produk',
+    penerima: 'Penerima',
+    depot: 'Depot',
+    alamat: 'Alamat',
+    catatan: 'Catatan',
+    total: 'Total',
+    bayar: 'Pembayaran',
+    status: 'Status',
+  };
+
+  document.querySelectorAll('[data-order-detail-id]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.orderDetailId;
+      dBody.textContent = 'Memuat detail pesanan...';
+      dialog.showModal();
+      try {
+        const res = await fetch(`api.php?action=pesanan_detail&id=${encodeURIComponent(id)}`, {
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'fetch' }
+        });
+        const data = await res.json();
+        dBody.textContent = '';
+        if (!res.ok || !data.success) {
+          const dd = document.createElement('dd');
+          dd.textContent = data.message || 'Gagal memuat detail pesanan.';
+          dBody.appendChild(dd);
+          return;
+        }
+        Object.entries(labels).forEach(([k, lbl]) => {
+          const dt = document.createElement('dt');
+          dt.textContent = lbl;
+          const dd = document.createElement('dd');
+          dd.textContent = data.order[k] ?? '-';
+          dBody.append(dt, dd);
+        });
+      } catch {
+        dBody.textContent = 'Terjadi kesalahan koneksi ke server.';
+      }
+    });
+  });
+
+  dTutup?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => {
+    if (e.target === dialog) dialog.close();
+  });
+})();
+JS;
 include __DIR__ . '/../layouts/header.php';
 ?>
 
 <section class="banner">
   <h1>Riwayat Pemesanan</h1>
   <div class="banner-stats">
-    <div><small>Total Pemesanan</small><b><?= count($pesanan) ?></b></div>
-    <div><small>Total Pengeluaran</small><b><?= htmlspecialchars('Rp ' . number_format(254000, 0, ',', '.'), ENT_QUOTES, 'UTF-8') ?></b></div>
+    <div><small>Total Pemesanan</small><b><?= $totalSemuaPesanan ?></b></div>
+    <div><small>Total Pengeluaran</small><b><?= e(format_rupiah($totalPengeluaran)) ?></b></div>
   </div>
 </section>
 
 <section class="card">
-  <div class="toolbar">
-    <input type="search" id="cari" placeholder="Cari ID, produk, atau alamat..." aria-label="Cari pesanan">
-    <select id="fStatus" aria-label="Filter status">
+  <form class="toolbar" method="get" action="riwayat.php">
+    <input type="search" name="q" value="<?= e($search) ?>" placeholder="Cari ID, produk, depot, atau alamat..." aria-label="Cari pesanan">
+    <select name="status" aria-label="Filter status">
       <option value="">Semua Status</option>
-      <?php foreach (['Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'] as $s): ?>
-        <option><?= htmlspecialchars($s, ENT_QUOTES, 'UTF-8') ?></option>
+      <?php foreach ($statusLabels as $sKey => $sLabel): ?>
+      <option value="<?= e($sKey) ?>" <?= $statusFilter === $sKey ? 'selected' : '' ?>><?= e($sLabel) ?></option>
       <?php endforeach; ?>
     </select>
-    <select id="fProduk" aria-label="Filter produk">
+    <select name="produk" aria-label="Filter produk">
       <option value="">Semua Produk</option>
-      <?php foreach (['Galon Air', 'Gas LPG'] as $p): ?>
-        <option><?= htmlspecialchars($p, ENT_QUOTES, 'UTF-8') ?></option>
-      <?php endforeach; ?>
+      <option value="galon" <?= $produkFilter === 'galon' ? 'selected' : '' ?>>Galon Air</option>
+      <option value="gas" <?= $produkFilter === 'gas' ? 'selected' : '' ?>>Gas LPG</option>
     </select>
-    <select id="fUrut" aria-label="Urutkan">
-      <option value="baru">Terbaru</option>
-      <option value="lama">Terlama</option>
+    <select name="urut" aria-label="Urutkan">
+      <option value="baru" <?= $sortOrder === 'baru' ? 'selected' : '' ?>>Terbaru</option>
+      <option value="lama" <?= $sortOrder === 'lama' ? 'selected' : '' ?>>Terlama</option>
     </select>
-  </div>
+    <button type="submit" class="btn-sm">Filter</button>
+    <?php if ($search !== '' || $statusFilter !== '' || $produkFilter !== ''): ?>
+    <a class="btn-sm" href="riwayat.php" style="text-decoration:none;">Reset</a>
+    <?php endif; ?>
+  </form>
 
   <div class="table-wrap">
     <table>
@@ -194,54 +215,62 @@ include __DIR__ . '/../layouts/header.php';
           <th>Aksi</th>
         </tr>
       </thead>
-      <tbody id="rows">
-        <?php foreach ($pesanan as $i => $o):
-          $ringkas = implode(', ', array_map(fn($it) => $it['produk'] . ' × ' . $it['jumlah'], $o['items']));
-          $json = [
-              'id'       => $o['id'],
-              'tanggal'  => $o['tanggal'] . ', ' . $o['waktu'],
-              'produk'   => $ringkas,
-              'penerima' => $o['penerima'],
-              'depot'    => $o['depot'] ?: '-',
-              'alamat'   => $o['alamat'],
-              'total'    => 'Rp ' . number_format($o['total'], 0, ',', '.'),
-              'bayar'    => $o['bayar'] . ' (' . ($o['lunas'] ? 'Lunas' : 'Belum bayar') . ')',
-              'status'   => $o['status'],
-          ];
-          $searchText = mb_strtolower($o['id'] . ' ' . $ringkas . ' ' . $o['penerima'] . ' ' . $o['alamat']);
-          $produkAttr = implode('|', array_column($o['items'], 'produk'));
+      <tbody>
+        <?php if ($rows === []): ?>
+        <tr>
+          <td colspan="9" style="text-align:center;color:#6b7785;padding:1.5rem;">Tidak ada pesanan yang cocok. Ubah kata kunci atau filter.</td>
+        </tr>
+        <?php else: ?>
+        <?php foreach ($rows as $i => $o): ?>
+        <?php
+          $pid = (int) $o['id'];
+          $items = $itemsMap[$pid] ?? [];
+          $stKey = (string) $o['status'];
+          $stLabel = $statusLabels[$stKey] ?? $stKey;
+          $stClass = order_status_badge($stKey);
         ?>
-        <tr data-search="<?= htmlspecialchars($searchText, ENT_QUOTES, 'UTF-8') ?>"
-            data-status="<?= htmlspecialchars($o['status'], ENT_QUOTES, 'UTF-8') ?>"
-            data-produk="<?= htmlspecialchars($produkAttr, ENT_QUOTES, 'UTF-8') ?>"
-            data-ts="<?= (int)$o['ts'] ?>"
-            data-json="<?= htmlspecialchars(json_encode($json), ENT_QUOTES, 'UTF-8') ?>">
-          <td><?= $i + 1 ?></td>
-          <td><b><?= htmlspecialchars($o['id'], ENT_QUOTES, 'UTF-8') ?></b></td>
-          <td><?= htmlspecialchars($o['tanggal'], ENT_QUOTES, 'UTF-8') ?><small><?= htmlspecialchars($o['waktu'], ENT_QUOTES, 'UTF-8') ?></small></td>
+        <tr>
+          <td><?= $pagination['offset'] + $i + 1 ?></td>
+          <td><b><?= e(pelanggan_order_code($o)) ?></b></td>
+          <td><?= e(format_date_id($o['created_at'])) ?><small><?= e(date('H:i', strtotime((string) $o['created_at']))) ?></small></td>
           <td>
-            <?php foreach ($o['items'] as $it): ?>
-              <?= htmlspecialchars($it['produk'], ENT_QUOTES, 'UTF-8') ?><small><?= htmlspecialchars($it['varian'], ENT_QUOTES, 'UTF-8') ?> × <?= (int)$it['jumlah'] ?></small>
-            <?php endforeach; ?>
+            <?php if ($items === []): ?>
+              -
+            <?php else: ?>
+              <?php foreach ($items as $it): ?>
+                <?= e($it['produk']) ?><small><?= e($it['varian']) ?> × <?= (int) $it['jumlah'] ?></small>
+              <?php endforeach; ?>
+            <?php endif; ?>
           </td>
-          <td><?= htmlspecialchars($o['alamat'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars('Rp ' . number_format($o['total'], 0, ',', '.'), ENT_QUOTES, 'UTF-8') ?></td>
-          <td><?= htmlspecialchars($o['bayar'], ENT_QUOTES, 'UTF-8') ?><small><?= $o['lunas'] ? 'Lunas' : 'Belum bayar' ?></small></td>
-          <td><span class="badge <?= htmlspecialchars($badge_kelas[$o['status']] ?? 'warn', ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($o['status'], ENT_QUOTES, 'UTF-8') ?></span></td>
+          <td><?= e($o['alamat_pengiriman']) ?></td>
+          <td><?= e(format_rupiah((int) $o['total'])) ?></td>
+          <td><?= e($o['metode_pembayaran']) ?><small><?= (int) $o['is_lunas'] === 1 ? 'Lunas' : 'Belum bayar' ?></small></td>
+          <td><span class="badge <?= e($stClass) ?>"><?= e($stLabel) ?></span></td>
           <td class="aksi">
-            <button type="button" class="btn-sm" data-detail>Detail</button>
+            <button type="button" class="btn-sm" data-order-detail-id="<?= $pid ?>">Detail</button>
           </td>
         </tr>
         <?php endforeach; ?>
+        <?php endif; ?>
       </tbody>
     </table>
   </div>
 
-  <p id="kosong" class="empty" hidden>Tidak ada pesanan yang cocok. Ubah kata kunci atau filter.</p>
-
   <div class="pager">
-    <span id="info"></span>
-    <div id="pages"></div>
+    <span>Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> pesanan</span>
+    <?php if ($pagination['total_pages'] > 1): ?>
+    <div>
+      <?php if ($pagination['page'] > 1): ?>
+      <a class="btn-sm" href="<?= e($buildUrl(['page' => $pagination['page'] - 1])) ?>">‹</a>
+      <?php endif; ?>
+      <?php for ($pg = 1; $pg <= $pagination['total_pages']; $pg++): ?>
+      <a class="btn-sm" style="<?= $pg === $pagination['page'] ? 'font-weight:700;text-decoration:underline;' : '' ?>" href="<?= e($buildUrl(['page' => $pg])) ?>"><?= $pg ?></a>
+      <?php endfor; ?>
+      <?php if ($pagination['page'] < $pagination['total_pages']): ?>
+      <a class="btn-sm" href="<?= e($buildUrl(['page' => $pagination['page'] + 1])) ?>">›</a>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
   </div>
 </section>
 

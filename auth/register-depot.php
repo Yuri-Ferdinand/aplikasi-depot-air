@@ -1,83 +1,88 @@
 <?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/init_session.php';
 require_once __DIR__ . '/../includes/config.php';
 
-// ================================
-// TODO BACKEND — Registrasi pemilik depot
-// ================================
-//
-// 1. Validasi data pemilik, depot, alamat, nomor WhatsApp, dan harga.
-//
-// 2. Buat transaksi agar users dan depots disimpan bersamaan.
-//
-// 3. INSERT users role "depot", lalu gunakan ID hasil insert sebagai owner_id depots.
-//
-// 4. INSERT depots dengan status_verifikasi "menunggu".
-//
-// 5. INSERT produk galon dan gas ke tabel products.
-//
-// 6. Rollback seluruh transaksi jika ada email duplikat atau query gagal.
-//
-// Pengujian:
-//
-// 7. Uji registrasi berhasil, email duplikat, alamat kosong, dan salah satu query gagal.
-//
-// PENTING:
-// Komentar ini hanya panduan pengerjaan.
-// Belum ada implementasi endpoint atau perubahan database di bagian ini.
 $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $ownerName = trim($_POST['nama_pemilik'] ?? '');
-    $email = strtolower(trim($_POST['email_pemilik'] ?? ''));
-    $password = $_POST['password_pemilik'] ?? '';
-    $confirmation = $_POST['konfirmasi_password'] ?? '';
-    $depotName = trim($_POST['nama_depot'] ?? '');
-    $phone = preg_replace('/\D/', '', $_POST['no_whatsapp'] ?? '');
-    $description = trim($_POST['deskripsi'] ?? '');
+    $csrf = extract_csrf_token($_POST);
+    $ownerName = trim((string) ($_POST['nama_pemilik'] ?? ''));
+    $email = strtolower(trim((string) ($_POST['email_pemilik'] ?? '')));
+    $password = (string) ($_POST['password_pemilik'] ?? '');
+    $confirmation = (string) ($_POST['konfirmasi_password'] ?? '');
+    $depotName = trim((string) ($_POST['nama_depot'] ?? ''));
+    $phone = normalize_whatsapp((string) ($_POST['no_whatsapp'] ?? ''));
+    $description = trim((string) ($_POST['deskripsi'] ?? ''));
     $address = trim(implode(', ', array_filter([
-        $_POST['alamat_detail'] ?? '',
-        $_POST['rtrw'] ?? '',
-        $_POST['kelurahan'] ?? '',
-        $_POST['kecamatan'] ?? '',
-        $_POST['kota'] ?? '',
-        $_POST['provinsi'] ?? '',
+        trim((string) ($_POST['alamat_detail'] ?? '')),
+        trim((string) ($_POST['rtrw'] ?? '')),
+        trim((string) ($_POST['kelurahan'] ?? '')),
+        trim((string) ($_POST['kecamatan'] ?? '')),
+        trim((string) ($_POST['kota'] ?? '')),
+        trim((string) ($_POST['provinsi'] ?? '')),
     ])));
-    $hours = ($_POST['jam_buka'] ?? '08:00') . ' - ' . ($_POST['jam_tutup'] ?? '20:00');
+    $jamBuka = trim((string) ($_POST['jam_buka'] ?? '08:00'));
+    $jamTutup = trim((string) ($_POST['jam_tutup'] ?? '20:00'));
+    $hours = $jamBuka . ' - ' . $jamTutup;
+    $galonPrice = isset($_POST['harga_galon']) && is_numeric($_POST['harga_galon']) ? (int) $_POST['harga_galon'] : -1;
+    $gasPrice = isset($_POST['harga_gas']) && is_numeric($_POST['harga_gas']) ? (int) $_POST['harga_gas'] : -1;
 
-    if (strlen($ownerName) < 3 || strlen($depotName) < 3) {
+    if (!verify_csrf($csrf)) {
+        $error = 'Token keamanan tidak valid. Muat ulang halaman lalu coba kembali.';
+    } elseif (mb_strlen($ownerName) < 3 || mb_strlen($depotName) < 3) {
         $error = 'Nama pemilik dan nama depot minimal 3 karakter.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Format email tidak valid.';
-    } elseif (strlen($password) < 8 || $password !== $confirmation) {
-        $error = 'Password minimal 8 karakter dan konfirmasi harus sama.';
-    } elseif (!preg_match('/^[0-9]{10,15}$/', $phone) || $address === '') {
-        $error = 'Nomor WhatsApp atau alamat depot tidak valid.';
+    } elseif (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $password) || $password !== $confirmation) {
+        $error = 'Password minimal 8 karakter (memuat huruf dan angka) serta konfirmasi harus sama.';
+    } elseif (!is_valid_whatsapp($phone)) {
+        $error = 'Nomor WhatsApp depot tidak valid.';
+    } elseif ($address === '') {
+        $error = 'Alamat depot wajib diisi.';
+    } elseif ($galonPrice < 0 || $gasPrice < 0) {
+        $error = 'Harga galon dan gas tidak boleh bernilai negatif.';
     } else {
         mysqli_begin_transaction($conn);
         try {
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role) VALUES (?, ?, ?, ?, ?, "depot")');
+            $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role, aktif) VALUES (?, ?, ?, ?, ?, "depot", 1)');
             mysqli_stmt_bind_param($stmt, 'sssss', $ownerName, $email, $hashedPassword, $phone, $address);
             mysqli_stmt_execute($stmt);
-            $ownerId = mysqli_insert_id($conn);
+            $ownerId = (int) mysqli_insert_id($conn);
+            mysqli_stmt_close($stmt);
 
-            $stmt = mysqli_prepare($conn, 'INSERT INTO depots (owner_id, nama_depot, deskripsi, alamat, latitude, longitude, no_telepon, jam_operasional, foto_usaha, status_verifikasi) VALUES (?, ?, ?, ?, 0, 0, ?, ?, "", "menunggu")');
+            $stmt = mysqli_prepare(
+                $conn,
+                'INSERT INTO depots (owner_id, nama_depot, deskripsi, alamat, latitude, longitude, no_telepon, jam_operasional, foto_usaha, status_verifikasi, status_operasional)
+                 VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, "", "menunggu", "buka")'
+            );
             mysqli_stmt_bind_param($stmt, 'isssss', $ownerId, $depotName, $description, $address, $phone, $hours);
             mysqli_stmt_execute($stmt);
-            $depotId = mysqli_insert_id($conn);
+            $depotId = (int) mysqli_insert_id($conn);
+            mysqli_stmt_close($stmt);
 
-            $galonPrice = (int) ($_POST['harga_galon'] ?? 5000);
-            $gasPrice = (int) ($_POST['harga_gas'] ?? 22000);
-            $stmt = mysqli_prepare($conn, 'INSERT INTO products (depot_id, jenis, nama_produk, harga) VALUES (?, "galon", "Isi Ulang Air 19L", ?), (?, "gas", "Gas LPG 3 kg", ?)');
+            $stmt = mysqli_prepare(
+                $conn,
+                'INSERT INTO products (depot_id, jenis, nama_produk, harga, is_available)
+                 VALUES (?, "galon", "Isi Ulang Air 19L", ?, 1), (?, "gas", "Gas LPG 3 kg", ?, 1)'
+            );
             mysqli_stmt_bind_param($stmt, 'iiii', $depotId, $galonPrice, $depotId, $gasPrice);
             mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
 
             mysqli_commit($conn);
             $success = 'Registrasi depot berhasil diajukan. Menunggu persetujuan admin.';
         } catch (mysqli_sql_exception $e) {
             mysqli_rollback($conn);
-            $error = $e->getCode() === 1062 ? 'Email sudah digunakan.' : 'Registrasi depot gagal. Silakan coba lagi.';
+            if ($e->getCode() === 1062) {
+                $error = 'Email sudah digunakan. Gunakan email lain atau silakan login.';
+            } else {
+                error_log('[auth/register-depot] ' . $e->getMessage());
+                $error = 'Registrasi depot gagal. Silakan coba lagi.';
+            }
         }
     }
 }
@@ -93,7 +98,7 @@ $useJakartaFont = true;
 include __DIR__ . '/../layouts/header.php';
 ?>
     <header class="auth-page-header depot-auth-header">
-        <a class="auth-brand" href="/aplikasi-depot-air/landing.php" aria-label="Kembali ke beranda Hydro Flow">
+        <a class="auth-brand" href="<?= e(APP_BASE_URL . '/landing.php') ?>" aria-label="Kembali ke beranda Hydro Flow">
             <span aria-hidden="true">💧</span>
             <b>Hydro Flow</b>
         </a>
@@ -131,6 +136,9 @@ include __DIR__ . '/../layouts/header.php';
         </aside>
 
         <form class="form-section depot-form" id="depotWizard" method="post" novalidate>
+            <?= csrf_field() ?>
+            <?php if ($error !== ''): ?><p class="registration-feedback" style="color:#b42318" role="alert"><?= e($error) ?></p><?php endif; ?>
+            <?php if ($success !== ''): ?><p class="registration-feedback success" role="status"><?= e($success) ?> <a href="login.php">Login di sini</a></p><?php endif; ?>
             <section data-depot-step="1" aria-labelledby="step-title-1">
                 <div class="form-header">
                     <h2 class="form-title" id="step-title-1" tabindex="-1">Akun Pemilik Depot</h2>
@@ -139,12 +147,12 @@ include __DIR__ . '/../layouts/header.php';
 
                 <div class="form-group">
                     <label for="nama_pemilik">Nama lengkap pemilik</label>
-                    <input type="text" id="nama_pemilik" name="nama_pemilik" class="form-control" maxlength="100" autocomplete="name" required>
+                    <input type="text" id="nama_pemilik" name="nama_pemilik" class="form-control" maxlength="100" autocomplete="name" required value="<?= e($_POST['nama_pemilik'] ?? '') ?>">
                 </div>
 
                 <div class="form-group">
                     <label for="email_pemilik">Email</label>
-                    <input type="email" id="email_pemilik" name="email_pemilik" class="form-control" autocomplete="email" required>
+                    <input type="email" id="email_pemilik" name="email_pemilik" class="form-control" autocomplete="email" required value="<?= e($_POST['email_pemilik'] ?? '') ?>">
                 </div>
 
                 <div class="form-row">
@@ -172,19 +180,19 @@ include __DIR__ . '/../layouts/header.php';
 
                 <div class="form-group">
                     <label for="nama_depot">Nama depot</label>
-                    <input type="text" id="nama_depot" name="nama_depot" class="form-control" maxlength="100" placeholder="mis. Depot Air Tirta Jaya" required>
+                    <input type="text" id="nama_depot" name="nama_depot" class="form-control" maxlength="100" placeholder="mis. Depot Air Tirta Jaya" required value="<?= e($_POST['nama_depot'] ?? '') ?>">
                     <span class="helper-text">Nama yang tampil di pencarian depot</span>
                 </div>
 
                 <div class="form-group">
                     <label for="no_whatsapp">Nomor WhatsApp depot</label>
-                    <input type="tel" id="no_whatsapp" name="no_whatsapp" class="form-control" inputmode="tel" pattern="[0-9]{10,15}" placeholder="6281234567890" required>
+                    <input type="tel" id="no_whatsapp" name="no_whatsapp" class="form-control" inputmode="tel" pattern="[0-9]{10,15}" placeholder="6281234567890" required value="<?= e($_POST['no_whatsapp'] ?? '') ?>">
                     <span class="helper-text">Gunakan format angka, tanpa spasi atau tanda hubung.</span>
                 </div>
 
                 <div class="form-group">
                     <label for="deskripsi">Deskripsi</label>
-                    <textarea id="deskripsi" name="deskripsi" class="form-control textarea-deskripsi" maxlength="300" placeholder="Ceritakan layanan, area antar, dan keunggulan depot Anda"></textarea>
+                    <textarea id="deskripsi" name="deskripsi" class="form-control textarea-deskripsi" maxlength="300" placeholder="Ceritakan layanan, area antar, dan keunggulan depot Anda"><?= e($_POST['deskripsi'] ?? '') ?></textarea>
                     <div class="char-count-row">
                         <span class="helper-text">Maksimal 300 karakter</span>
                         <span id="char-counter" class="char-counter" aria-live="polite">0 / 300</span>
@@ -206,33 +214,33 @@ include __DIR__ . '/../layouts/header.php';
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label for="provinsi">Provinsi</label>
-                        <input type="text" id="provinsi" name="provinsi" class="form-control" required>
+                        <input type="text" id="provinsi" name="provinsi" class="form-control" required value="<?= e($_POST['provinsi'] ?? '') ?>">
                     </div>
                     <div class="form-group flex-1">
                         <label for="kota">Kota / Kabupaten</label>
-                        <input type="text" id="kota" name="kota" class="form-control" required>
+                        <input type="text" id="kota" name="kota" class="form-control" required value="<?= e($_POST['kota'] ?? '') ?>">
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label for="kecamatan">Kecamatan</label>
-                        <input type="text" id="kecamatan" name="kecamatan" class="form-control" required>
+                        <input type="text" id="kecamatan" name="kecamatan" class="form-control" required value="<?= e($_POST['kecamatan'] ?? '') ?>">
                     </div>
                     <div class="form-group flex-1">
                         <label for="kelurahan">Kelurahan</label>
-                        <input type="text" id="kelurahan" name="kelurahan" class="form-control" required>
+                        <input type="text" id="kelurahan" name="kelurahan" class="form-control" required value="<?= e($_POST['kelurahan'] ?? '') ?>">
                     </div>
                 </div>
 
                 <div class="form-row align-start">
                     <div class="form-group rtrw-col">
                         <label for="rtrw">RT / RW</label>
-                        <input type="text" id="rtrw" name="rtrw" class="form-control" placeholder="003 / 005">
+                        <input type="text" id="rtrw" name="rtrw" class="form-control" placeholder="003 / 005" value="<?= e($_POST['rtrw'] ?? '') ?>">
                     </div>
                     <div class="form-group flex-1">
                         <label for="alamat_detail">Alamat detail depot</label>
-                        <textarea id="alamat_detail" name="alamat_detail" class="form-control textarea-detail" maxlength="255" placeholder="Nama jalan, nomor bangunan / toko, patokan lokasi" required></textarea>
+                        <textarea id="alamat_detail" name="alamat_detail" class="form-control textarea-detail" maxlength="255" placeholder="Nama jalan, nomor bangunan / toko, patokan lokasi" required><?= e($_POST['alamat_detail'] ?? '') ?></textarea>
                     </div>
                 </div>
 
@@ -260,11 +268,11 @@ include __DIR__ . '/../layouts/header.php';
                     <div class="form-row">
                         <div class="form-group flex-1">
                             <label for="jam_buka">Jam buka</label>
-                            <input type="time" id="jam_buka" name="jam_buka" class="form-control" value="08:00">
+                            <input type="time" id="jam_buka" name="jam_buka" class="form-control" value="<?= e($_POST['jam_buka'] ?? '08:00') ?>">
                         </div>
                         <div class="form-group flex-1">
                             <label for="jam_tutup">Jam tutup</label>
-                            <input type="time" id="jam_tutup" name="jam_tutup" class="form-control" value="20:00">
+                            <input type="time" id="jam_tutup" name="jam_tutup" class="form-control" value="<?= e($_POST['jam_tutup'] ?? '20:00') ?>">
                         </div>
                     </div>
                     <span class="helper-text schedule-note">Berlaku untuk Senin sampai Minggu</span>
@@ -277,7 +285,7 @@ include __DIR__ . '/../layouts/header.php';
                             <label for="harga_galon">Harga galon</label>
                             <div class="price-box">
                                 <span aria-hidden="true">Rp</span>
-                                <input type="number" id="harga_galon" name="harga_galon" class="price-input" min="0" value="5000">
+                                <input type="number" id="harga_galon" name="harga_galon" class="price-input" min="0" value="<?= e($_POST['harga_galon'] ?? '5000') ?>">
                                 <span class="price-unit">/ Galon</span>
                             </div>
                             <span class="helper-text">Harga per galon isi ulang</span>
@@ -286,7 +294,7 @@ include __DIR__ . '/../layouts/header.php';
                             <label for="harga_gas">Harga gas</label>
                             <div class="price-box">
                                 <span aria-hidden="true">Rp</span>
-                                <input type="number" id="harga_gas" name="harga_gas" class="price-input" min="0" value="22000">
+                                <input type="number" id="harga_gas" name="harga_gas" class="price-input" min="0" value="<?= e($_POST['harga_gas'] ?? '22000') ?>">
                                 <span class="price-unit">/ Gas</span>
                             </div>
                             <span class="helper-text">Harga per tabung gas</span>
@@ -298,8 +306,6 @@ include __DIR__ . '/../layouts/header.php';
                     <button type="button" class="btn-cancel" data-depot-prev>Kembali</button>
                     <button type="submit" class="btn-submit-depot">Ajukan Registrasi Depot</button>
                 </div>
-                <?php if ($error !== ''): ?><p class="registration-feedback" style="color:#b42318"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
-                <?php if ($success !== ''): ?><p class="registration-feedback success"><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
                 <p id="registrasiDepotFeedback" class="registration-feedback" role="status" hidden></p>
             </section>
         </form>
