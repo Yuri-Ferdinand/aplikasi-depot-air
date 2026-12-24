@@ -5,13 +5,17 @@ require_once __DIR__ . '/_bootstrap.php';
 
 $user = pelanggan_context($conn);
 $userId = (int) $user['id'];
-$savedDepot = pelanggan_saved_depot($conn, $userId);
+$savedDepot = null;
+try {
+    $savedDepot = pelanggan_saved_depot($conn, $userId);
+} catch (mysqli_sql_exception $e) {
+    error_log('[pelanggan/pemesanan] ' . $e->getMessage());
+}
 $csrfToken = csrf_token();
 
 $pageTitle = 'Pemesanan';
 $activeMenu = 'pemesanan';
 $layout = 'pelanggan';
-$footerScripts = [APP_BASE_URL . '/assets/js/auth.js'];
 
 $csrfJson = json_encode($csrfToken);
 $savedJson = json_encode($savedDepot ? [
@@ -58,9 +62,9 @@ $inlineScript = <<<JS
     });
   }
 
-  function showFeedback(el, message, type = 'success') {
+  function showFeedback(el, message, type = 'is-success') {
     el.textContent = message;
-    el.className = 'depot-feedback ' + type;
+    el.className = 'hf-alert ' + type + ' mt-3 mb-0';
     el.hidden = false;
   }
 
@@ -112,17 +116,17 @@ $inlineScript = <<<JS
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'depot-result';
+      btn.className = 'hf-depot-item depot-result';
       btn.setAttribute('aria-pressed', 'false');
 
       const main = document.createElement('span');
-      main.className = 'depot-result-main';
+      main.className = 'hf-depot-item-main';
       const title = document.createElement('b');
       title.textContent = depot.nama;
       const addr = document.createElement('small');
       addr.textContent = depot.alamat || 'Alamat belum tersedia';
       const src = document.createElement('span');
-      src.className = 'depot-source';
+      src.className = 'hf-depot-source';
       src.textContent = depot.source === 'database'
         ? 'Terdaftar di Hydro Flow'
         : (depot.source === 'database + openstreetmap'
@@ -131,11 +135,11 @@ $inlineScript = <<<JS
       main.append(title, addr, src);
 
       const meta = document.createElement('span');
-      meta.className = 'depot-result-meta';
+      meta.className = 'hf-depot-item-meta';
       const dist = document.createElement('b');
       dist.textContent = Number(depot.jarak_km).toFixed(1).replace('.', ',') + ' km';
       const badge = document.createElement('span');
-      badge.className = depot.status_operasional === 'buka' ? 'badge ok' : 'badge info';
+      badge.className = depot.status_operasional === 'buka' ? 'hf-badge is-success' : 'hf-badge is-info';
       badge.textContent = depot.status_operasional === 'buka'
         ? 'Buka'
         : (depot.status_operasional === 'tutup' ? 'Tutup' : 'Tidak diketahui');
@@ -153,7 +157,7 @@ $inlineScript = <<<JS
             : 'Nomor WhatsApp depot belum tersedia. Masukkan nomor WhatsApp depot untuk melanjutkan:';
           const input = window.prompt(promptMsg, waNumber);
           if (input === null || !input.trim()) {
-            showFeedback(locationInfo, 'Nomor WhatsApp depot wajib dikonfirmasi sebelum melanjutkan.', 'warning');
+            showFeedback(locationInfo, 'Nomor WhatsApp depot wajib dikonfirmasi sebelum melanjutkan.', 'is-warning');
             return;
           }
           waNumber = input.trim();
@@ -169,9 +173,9 @@ $inlineScript = <<<JS
             nomor_whatsapp: waNumber,
           });
           setConfirmedDepot(confirmed.depot.nama, confirmed.depot.alamat, confirmed.redirect);
-          showFeedback(locationInfo, 'Depot berhasil dikonfirmasi. Klik "Lanjut ke Formulir Pemesanan".', 'success');
+          showFeedback(locationInfo, 'Depot berhasil dikonfirmasi. Klik "Lanjut ke Formulir Pemesanan".', 'is-success');
         } catch (err) {
-          showFeedback(locationInfo, err.message, 'warning');
+          showFeedback(locationInfo, err.message, 'is-warning');
         }
       });
 
@@ -204,16 +208,16 @@ $inlineScript = <<<JS
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showFeedback(langgananFeedback, data.message || 'Gagal menyimpan depot langganan.', 'warning');
+        showFeedback(langgananFeedback, data.message || 'Gagal menyimpan depot langganan.', 'is-warning');
         return;
       }
       savedDepot = data.depot;
       renderSavedDepot();
       const target = data.depot.depot_id ? 'pesan.php?depot=' + data.depot.depot_id : 'pesan.php?depot=langganan';
       setConfirmedDepot(data.depot.nama, data.depot.alamat, target);
-      showFeedback(langgananFeedback, 'Depot langganan berhasil disimpan. Silakan lanjut ke formulir pemesanan.', 'success');
+      showFeedback(langgananFeedback, 'Depot langganan berhasil disimpan. Silakan lanjut ke formulir pemesanan.', 'is-success');
     } catch {
-      showFeedback(langgananFeedback, 'Terjadi kesalahan koneksi ke server.', 'warning');
+      showFeedback(langgananFeedback, 'Terjadi kesalahan koneksi ke server.', 'is-warning');
     }
   });
 
@@ -228,9 +232,9 @@ $inlineScript = <<<JS
         nomor_whatsapp: savedDepot.nomor_whatsapp,
       });
       setConfirmedDepot(confirmed.depot.nama, confirmed.depot.alamat, confirmed.redirect);
-      showFeedback(langgananFeedback, 'Depot langganan siap digunakan.', 'success');
+      showFeedback(langgananFeedback, 'Depot langganan siap digunakan.', 'is-success');
     } catch (err) {
-      showFeedback(langgananFeedback, err.message, 'warning');
+      showFeedback(langgananFeedback, err.message, 'is-warning');
     }
   });
 
@@ -246,10 +250,10 @@ $inlineScript = <<<JS
 
   locationBtn.addEventListener('click', () => {
     if (!navigator.geolocation) {
-      showFeedback(locationInfo, 'Browser ini tidak mendukung akses lokasi.', 'warning');
+      showFeedback(locationInfo, 'Browser ini tidak mendukung akses lokasi.', 'is-warning');
       return;
     }
-    showFeedback(locationInfo, 'Mencari lokasi dan depot terdekat (maks 3 km)...', '');
+    showFeedback(locationInfo, 'Mencari lokasi dan depot terdekat (maks 3 km)...', 'is-info');
 
     navigator.geolocation.getCurrentPosition(
       async pos => {
@@ -271,7 +275,7 @@ $inlineScript = <<<JS
           });
           const data = await res.json();
           if (!res.ok || !data.success) {
-            showFeedback(locationInfo, data.message || 'Gagal mencari depot terdekat.', 'warning');
+            showFeedback(locationInfo, data.message || 'Gagal mencari depot terdekat.', 'is-warning');
             return;
           }
           nearbyResults = Array.isArray(data.results) ? data.results : [];
@@ -282,10 +286,10 @@ $inlineScript = <<<JS
             nearbyResults.length > 0
               ? 'Ditemukan ' + nearbyResults.length + ' depot dalam radius maksimal 3 km.'
               : 'Tidak ada depot ditemukan dalam radius 3 km. Gunakan depot langganan.',
-            nearbyResults.length > 0 ? 'success' : 'warning'
+            nearbyResults.length > 0 ? 'is-success' : 'is-warning'
           );
         } catch {
-          showFeedback(locationInfo, 'Gagal menghubungi server pencarian depot.', 'warning');
+          showFeedback(locationInfo, 'Gagal menghubungi server pencarian depot.', 'is-warning');
         }
       },
       err => {
@@ -295,7 +299,7 @@ $inlineScript = <<<JS
           denied
             ? 'Izin lokasi ditolak. Gunakan depot langganan atau izinkan lokasi lalu coba lagi.'
             : 'Lokasi tidak dapat dibaca. Coba lagi atau gunakan depot langganan.',
-          'warning'
+          'is-warning'
         );
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
@@ -310,92 +314,106 @@ JS;
 include __DIR__ . '/../layouts/header.php';
 ?>
 
-<section class="banner">
-  <h1>Mulai Pemesanan</h1>
-  <p>Pilih depot langganan atau cari depot terdekat dari lokasi Anda.</p>
+<section class="hf-banner">
+  <div>
+    <span class="hf-banner-eyebrow">Langkah 1 dari 2</span>
+    <h1>Mulai Pemesanan</h1>
+    <p>Pilih depot langganan Anda atau cari depot terdekat dalam radius maksimal 3 km.</p>
+  </div>
 </section>
 
-<section class="depot-choice-grid" aria-label="Cara menentukan depot">
-  <button type="button" class="depot-choice-card active" data-depot-choice="langganan" aria-selected="true" role="tab">
-    <span class="depot-choice-icon" aria-hidden="true">★</span>
-    <b>Gunakan depot langganan</b>
-    <small>Masukkan nama dan WhatsApp depot yang biasa Anda gunakan.</small>
+<section class="hf-choice-grid" aria-label="Cara menentukan depot">
+  <button type="button" class="hf-choice-card active" data-depot-choice="langganan" aria-selected="true" role="tab">
+    <span class="hf-choice-icon" aria-hidden="true"><i class="bi bi-star-fill"></i></span>
+    <div>
+      <b>Gunakan depot langganan</b>
+      <small>Masukkan nama dan nomor WhatsApp depot yang biasa Anda gunakan.</small>
+    </div>
   </button>
-  <button type="button" class="depot-choice-card" data-depot-choice="lokasi" aria-selected="false" role="tab">
-    <span class="depot-choice-icon" aria-hidden="true">⌖</span>
-    <b>Cari depot terdekat</b>
-    <small>Izinkan lokasi dan cari depot dalam radius maksimal 3 km.</small>
+  <button type="button" class="hf-choice-card" data-depot-choice="lokasi" aria-selected="false" role="tab">
+    <span class="hf-choice-icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
+    <div>
+      <b>Cari depot terdekat</b>
+      <small>Izinkan akses lokasi untuk menemukan depot dalam radius 1–3 km.</small>
+    </div>
   </button>
 </section>
 
-<section class="card depot-choice-panel" data-depot-panel="langganan">
-  <div class="depot-panel-heading">
+<section class="hf-card mb-4" data-depot-panel="langganan">
+  <div class="hf-card-header">
     <div>
       <h2>Depot Langganan</h2>
-      <p>Nomor yang dimasukkan adalah nomor WhatsApp depot, bukan nomor pelanggan.</p>
+      <p>Pastikan nomor yang dimasukkan adalah nomor WhatsApp depot tujuan.</p>
     </div>
   </div>
 
-  <div id="savedDepot" class="saved-depot" hidden>
+  <div id="savedDepot" class="hf-saved-depot" hidden>
     <div>
-      <span class="badge info">Depot tersimpan</span>
+      <span class="hf-badge is-success">Depot tersimpan</span>
       <b id="savedDepotName"></b>
       <small id="savedDepotPhone"></small>
     </div>
-    <button type="button" class="btn" id="useSavedDepot">Gunakan Depot Ini</button>
+    <button type="button" class="hf-btn hf-btn-primary hf-btn-sm" id="useSavedDepot">Gunakan Depot Ini</button>
   </div>
 
-  <form id="langgananForm" class="langganan-form">
-    <div>
-      <label for="namaDepotLangganan">Nama depot</label>
-      <input type="text" id="namaDepotLangganan" name="nama_depot" maxlength="100" required>
+  <form id="langgananForm" class="hf-langganan-grid" novalidate>
+    <div class="hf-field mb-0">
+      <label class="hf-label" for="namaDepotLangganan">Nama depot <span class="hf-req">*</span></label>
+      <input class="hf-input" type="text" id="namaDepotLangganan" name="nama_depot" maxlength="100" placeholder="Contoh: Depot Air Segar" required>
     </div>
-    <div>
-      <label for="whatsappDepotLangganan">Nomor WhatsApp depot</label>
-      <input type="tel" id="whatsappDepotLangganan" name="whatsapp_depot" inputmode="tel" placeholder="0812..." required>
-      <small>Contoh: 0812 3456 7890. Nomor akan dikonversi ke format WhatsApp (62).</small>
+    <div class="hf-field mb-0">
+      <label class="hf-label" for="whatsappDepotLangganan">Nomor WhatsApp depot <span class="hf-req">*</span></label>
+      <input class="hf-input" type="tel" id="whatsappDepotLangganan" name="whatsapp_depot" inputmode="tel" placeholder="081234567890" required>
+      <span class="hf-field-help">Nomor otomatis dikonversi ke format 62 untuk WhatsApp.</span>
     </div>
-    <button type="submit" class="btn">Simpan dan Lanjut</button>
+    <div class="hf-langganan-submit">
+      <button type="submit" class="hf-btn hf-btn-primary">Simpan &amp; Pilih</button>
+    </div>
   </form>
 
-  <p id="langgananFeedback" class="depot-feedback" role="status" hidden></p>
+  <div id="langgananFeedback" class="hf-alert is-info mt-3 mb-0" role="status" hidden></div>
 </section>
 
-<section class="card depot-choice-panel" data-depot-panel="lokasi" hidden>
-  <div class="depot-panel-heading">
+<section class="hf-card mb-4" data-depot-panel="lokasi" hidden>
+  <div class="hf-card-header">
     <div>
       <h2>Cari Depot Terdekat</h2>
       <p>Lokasi digunakan hanya untuk mencari depot dalam radius maksimal 3 km dan tidak disimpan permanen.</p>
     </div>
   </div>
 
-  <button type="button" class="btn" id="lokasi">Izinkan Lokasi dan Cari Depot</button>
-  <p id="lokasiInfo" class="depot-feedback" role="status" hidden></p>
+  <button type="button" class="hf-btn hf-btn-primary" id="lokasi">
+    <i class="bi bi-crosshair" aria-hidden="true"></i> Izinkan Lokasi &amp; Cari Depot
+  </button>
+  <div id="lokasiInfo" class="hf-alert is-info mt-3 mb-0" role="status" hidden></div>
 
-  <div id="locationResults" class="location-results" hidden>
-    <div class="location-toolbar">
-      <label for="cariDepot">Cari nama atau alamat depot</label>
-      <input type="search" id="cariDepot" placeholder="Cari depot..." autocomplete="off">
-      <div id="radiusFilter" class="radius-filter" aria-label="Filter radius">
-        <button type="button" class="active" data-radius="3">Semua 3 km</button>
-        <button type="button" data-radius="1">1 km</button>
-        <button type="button" data-radius="2">2 km</button>
+  <div id="locationResults" class="mt-4" hidden>
+    <div class="hf-toolbar">
+      <div class="hf-search-wrap">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input class="hf-input" type="search" id="cariDepot" placeholder="Cari nama atau alamat depot..." autocomplete="off" aria-label="Cari nama atau alamat depot">
+      </div>
+      <div id="radiusFilter" class="hf-filter-chips mb-0" aria-label="Filter radius">
+        <button type="button" class="hf-chip active" data-radius="3">Semua 3 km</button>
+        <button type="button" class="hf-chip" data-radius="1">1 km</button>
+        <button type="button" class="hf-chip" data-radius="2">2 km</button>
       </div>
     </div>
 
-    <ul id="daftarDepot" class="depot-result-list" aria-label="Hasil pencarian depot"></ul>
-
-    <p id="depotKosong" class="depot-feedback warning" hidden>Tidak ada depot yang cocok dengan pencarian ini.</p>
+    <ul id="daftarDepot" class="hf-depot-list" aria-label="Hasil pencarian depot"></ul>
+    <div id="depotKosong" class="hf-alert is-warning mt-3 mb-0" hidden>Tidak ada depot yang cocok dengan pencarian ini.</div>
   </div>
 </section>
 
-<section class="card depot-confirmation">
+<section class="hf-card hf-confirm-bar">
   <div>
-    <span class="badge info">Depot tujuan</span>
-    <h2 id="pilihInfo">Belum ada depot yang dipilih.</h2>
-    <p>Pilih depot untuk melanjutkan ke formulir pemesanan.</p>
+    <span class="hf-badge is-primary mb-2">Depot Tujuan</span>
+    <h2 id="pilihInfo" class="h5 fw-bold mb-1">Belum ada depot yang dipilih.</h2>
+    <p class="text-muted small mb-0">Pilih depot di atas untuk melanjutkan ke formulir detail pesanan.</p>
   </div>
-  <a id="linkPesan" class="btn" href="#" hidden>Lanjut ke Formulir Pemesanan</a>
+  <a id="linkPesan" class="hf-btn hf-btn-primary" href="#" hidden>
+    Lanjut ke Formulir Pemesanan <i class="bi bi-arrow-right" aria-hidden="true"></i>
+  </a>
 </section>
 
 <?php include __DIR__ . '/../layouts/footer.php'; ?>

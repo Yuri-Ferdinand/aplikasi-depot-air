@@ -5,8 +5,9 @@ const authSelectAll = selector => [...document.querySelectorAll(selector)];
 authSelectAll('[data-show]').forEach(button => {
   button.addEventListener('click', () => {
     const passwordInput = document.getElementById(button.dataset.show);
-    const shouldShowPassword = passwordInput.type === 'password';
+    if (!passwordInput) return;
 
+    const shouldShowPassword = passwordInput.type === 'password';
     passwordInput.type = shouldShowPassword ? 'text' : 'password';
     button.textContent = shouldShowPassword ? 'Sembunyikan' : 'Tampilkan';
   });
@@ -44,10 +45,10 @@ if (customerRegistrationForm) {
 
   function fillAddressSelect(selectName, options) {
     const select = addressSelects[selectName];
+    if (!select) return;
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = `Pilih ${addressSelectLabels[selectName]}`;
-
     select.replaceChildren(placeholder);
 
     options.forEach(optionText => {
@@ -55,23 +56,10 @@ if (customerRegistrationForm) {
       option.textContent = optionText;
       select.appendChild(option);
     });
-
-  }
-
-  function getCities(province) {
-    return Object.keys(addressOptions[province] || {});
-  }
-
-  function getDistricts(province, city) {
-    return Object.keys((addressOptions[province] || {})[city] || {});
-  }
-
-  function getVillages(province, city, district) {
-    return ((addressOptions[province] || {})[city] || {})[district] || [];
   }
 
   function updateCityOptions() {
-    fillAddressSelect('city', getCities(addressSelects.province.value));
+    fillAddressSelect('city', Object.keys(addressOptions[addressSelects.province.value] || {}));
     fillAddressSelect('district', []);
     fillAddressSelect('village', []);
   }
@@ -79,8 +67,7 @@ if (customerRegistrationForm) {
   function updateDistrictOptions() {
     const province = addressSelects.province.value;
     const city = addressSelects.city.value;
-
-    fillAddressSelect('district', getDistricts(province, city));
+    fillAddressSelect('district', Object.keys((addressOptions[province] || {})[city] || {}));
     fillAddressSelect('village', []);
   }
 
@@ -88,61 +75,80 @@ if (customerRegistrationForm) {
     const province = addressSelects.province.value;
     const city = addressSelects.city.value;
     const district = addressSelects.district.value;
-
-    fillAddressSelect('village', getVillages(province, city, district));
+    fillAddressSelect('village', ((addressOptions[province] || {})[city] || {})[district] || []);
   }
 
   fillAddressSelect('province', Object.keys(addressOptions));
+  addressSelects.province?.addEventListener('change', updateCityOptions);
+  addressSelects.city?.addEventListener('change', updateDistrictOptions);
+  addressSelects.district?.addEventListener('change', updateVillageOptions);
 
-  addressSelects.province.addEventListener('change', updateCityOptions);
-  addressSelects.city.addEventListener('change', updateDistrictOptions);
-  addressSelects.district.addEventListener('change', updateVillageOptions);
+  // Quantity stepper for galon count
+  const galonInput = document.getElementById('galon');
+  customerRegistrationForm.querySelectorAll('[data-d]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (!galonInput) return;
+      const current = parseInt(galonInput.value, 10) || 1;
+      const delta = Number(button.dataset.d);
+      galonInput.value = Math.min(20, Math.max(1, current + delta));
+    });
+  });
 
-  function setValidationMessage(fieldName, message) {
+  function setCustomerFieldError(fieldName, message) {
     const input = customerRegistrationForm.elements[fieldName];
     const messageElement = authSelectOne(`[data-h="${fieldName}"]`);
 
-    messageElement.textContent = message;
-    messageElement.className = `h ${message ? 'e' : ''}`;
-    input.classList.toggle('inv', Boolean(message));
-
+    if (messageElement) {
+      messageElement.textContent = message;
+    }
+    if (input) {
+      input.classList.toggle('is-invalid', Boolean(message));
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
     return message === '';
   }
 
   function validateAccountDetails() {
-    const nameIsValid = setValidationMessage(
+    const nameIsValid = setCustomerFieldError(
       'nama_lengkap',
       customerRegistrationForm.elements.nama_lengkap.value.trim().length >= 3
         ? ''
         : 'Nama lengkap minimal 3 karakter.'
     );
 
-    const emailIsValid = setValidationMessage(
+    const emailIsValid = setCustomerFieldError(
       'email',
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerRegistrationForm.elements.email.value)
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerRegistrationForm.elements.email.value.trim())
         ? ''
-        : 'Format email tidak valid, contoh: nama@email.com'
+        : 'Format email tidak valid, contoh: nama@email.com.'
     );
 
-    const passwordIsValid = setValidationMessage(
+    const passwordIsValid = setCustomerFieldError(
       'password',
       /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(customerRegistrationForm.elements.password.value)
         ? ''
-        : 'Minimal 8 karakter, kombinasi huruf dan angka'
+        : 'Minimal 8 karakter dengan kombinasi huruf dan angka.'
     );
 
-    const passwordConfirmationIsValid = setValidationMessage(
+    const passwordConfirmationIsValid = setCustomerFieldError(
       'konfirmasi',
       customerRegistrationForm.elements.password.value
         && customerRegistrationForm.elements.password.value === customerRegistrationForm.elements.konfirmasi.value
         ? ''
-        : 'Password tidak sama'
+        : 'Konfirmasi password tidak sama.'
     );
 
-    return nameIsValid
-      && emailIsValid
-      && passwordIsValid
-      && passwordConfirmationIsValid;
+    return nameIsValid && emailIsValid && passwordIsValid && passwordConfirmationIsValid;
+  }
+
+  function validateDeliveryDetails() {
+    const digits = customerRegistrationForm.elements.hp.value.replace(/\D/g, '');
+    return setCustomerFieldError(
+      'hp',
+      /^[0-9]{10,15}$/.test(digits)
+        ? ''
+        : 'Nomor WhatsApp / HP harus terdiri dari 10–15 digit angka.'
+    );
   }
 
   function showRegistrationStep(stepNumber) {
@@ -150,48 +156,47 @@ if (customerRegistrationForm) {
       section.hidden = Number(section.dataset.s) !== stepNumber;
     });
 
-    authSelectAll('.st li:not(.ln)').forEach((step, index) => {
-      step.classList.toggle('on', index < stepNumber);
+    authSelectAll('[data-reg-indicator]').forEach(indicator => {
+      const idx = Number(indicator.dataset.regIndicator);
+      indicator.classList.toggle('active', idx === stepNumber);
+      indicator.classList.toggle('done', idx < stepNumber);
+      if (idx === stepNumber) {
+        indicator.setAttribute('aria-current', 'step');
+      } else {
+        indicator.removeAttribute('aria-current');
+      }
     });
 
-    authSelectAll('.reg-side-progress li').forEach((step, index) => {
-      step.classList.toggle('active', index === stepNumber - 1);
-    });
+    const heading = customerRegistrationForm.querySelector(`[data-s="${stepNumber}"] h2`);
+    heading?.focus();
   }
 
-  document.getElementById('lanjut').addEventListener('click', () => {
+  document.getElementById('lanjut')?.addEventListener('click', () => {
     if (validateAccountDetails()) {
       showRegistrationStep(2);
+    } else {
+      customerRegistrationForm.querySelector('[aria-invalid="true"]')?.focus();
     }
+  });
+
+  document.getElementById('kembali')?.addEventListener('click', () => {
+    showRegistrationStep(1);
   });
 
   customerRegistrationForm.addEventListener('submit', event => {
     if (!validateAccountDetails()) {
       event.preventDefault();
       showRegistrationStep(1);
+      customerRegistrationForm.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
 
-    const invalidField = [...customerRegistrationForm.elements].find(
-      field => field.willValidate && !field.checkValidity()
-    );
-
-    if (invalidField) {
+    if (!validateDeliveryDetails()) {
       event.preventDefault();
-      const step = invalidField.closest('[data-s]');
-      if (step) {
-        showRegistrationStep(Number(step.dataset.s));
-      }
-      invalidField.reportValidity();
-      return;
+      showRegistrationStep(2);
+      customerRegistrationForm.querySelector('[aria-invalid="true"]')?.focus();
     }
-
   });
-
-  document.getElementById('kembali').addEventListener('click', () => {
-    showRegistrationStep(1);
-  });
-
 }
 
 // Depot registration wizard
@@ -204,6 +209,105 @@ if (depotRegistrationWizard) {
   const descriptionCharacterCount = document.getElementById('char-counter');
   let currentDepotStep = 1;
 
+  function setDepotFieldError(fieldName, message) {
+    const input = depotRegistrationWizard.elements[fieldName];
+    const errorEl = depotRegistrationWizard.querySelector(`[data-depot-err="${fieldName}"]`);
+
+    if (errorEl) {
+      errorEl.textContent = message;
+    }
+    if (input) {
+      input.classList.toggle('is-invalid', Boolean(message));
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+    return message === '';
+  }
+
+  function validateDepotStep(stepNumber) {
+    if (stepNumber === 1) {
+      const ownerOk = setDepotFieldError(
+        'nama_pemilik',
+        depotRegistrationWizard.elements.nama_pemilik.value.trim().length >= 3
+          ? ''
+          : 'Nama pemilik minimal 3 karakter.'
+      );
+      const emailOk = setDepotFieldError(
+        'email_pemilik',
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(depotRegistrationWizard.elements.email_pemilik.value.trim())
+          ? ''
+          : 'Format email tidak valid.'
+      );
+      const pass = depotRegistrationWizard.elements.password_pemilik.value;
+      const conf = depotRegistrationWizard.elements.konfirmasi_password.value;
+      const passOk = setDepotFieldError(
+        'password_pemilik',
+        pass.length >= 8 ? '' : 'Password minimal 8 karakter.'
+      );
+      const confOk = setDepotFieldError(
+        'konfirmasi_password',
+        pass && pass === conf ? '' : 'Konfirmasi password tidak sama.'
+      );
+      return ownerOk && emailOk && passOk && confOk;
+    }
+
+    if (stepNumber === 2) {
+      const depotNameOk = setDepotFieldError(
+        'nama_depot',
+        depotRegistrationWizard.elements.nama_depot.value.trim().length >= 3
+          ? ''
+          : 'Nama depot minimal 3 karakter.'
+      );
+      const digits = depotRegistrationWizard.elements.no_whatsapp.value.replace(/\D/g, '');
+      const phoneOk = setDepotFieldError(
+        'no_whatsapp',
+        /^[0-9]{10,15}$/.test(digits)
+          ? ''
+          : 'Nomor WhatsApp harus terdiri dari 10–15 digit angka.'
+      );
+      return depotNameOk && phoneOk;
+    }
+
+    if (stepNumber === 3) {
+      const provOk = setDepotFieldError(
+        'provinsi',
+        depotRegistrationWizard.elements.provinsi.value.trim() ? '' : 'Provinsi wajib diisi.'
+      );
+      const kotaOk = setDepotFieldError(
+        'kota',
+        depotRegistrationWizard.elements.kota.value.trim() ? '' : 'Kota / Kabupaten wajib diisi.'
+      );
+      const kecOk = setDepotFieldError(
+        'kecamatan',
+        depotRegistrationWizard.elements.kecamatan.value.trim() ? '' : 'Kecamatan wajib diisi.'
+      );
+      const kelOk = setDepotFieldError(
+        'kelurahan',
+        depotRegistrationWizard.elements.kelurahan.value.trim() ? '' : 'Kelurahan wajib diisi.'
+      );
+      const alamatOk = setDepotFieldError(
+        'alamat_detail',
+        depotRegistrationWizard.elements.alamat_detail.value.trim() ? '' : 'Alamat detail depot wajib diisi.'
+      );
+      return provOk && kotaOk && kecOk && kelOk && alamatOk;
+    }
+
+    if (stepNumber === 4) {
+      const galonPrice = Number(depotRegistrationWizard.elements.harga_galon.value);
+      const gasPrice = Number(depotRegistrationWizard.elements.harga_gas.value);
+      const galonOk = setDepotFieldError(
+        'harga_galon',
+        galonPrice >= 0 ? '' : 'Harga galon tidak boleh negatif.'
+      );
+      const gasOk = setDepotFieldError(
+        'harga_gas',
+        gasPrice >= 0 ? '' : 'Harga gas tidak boleh negatif.'
+      );
+      return galonOk && gasOk;
+    }
+
+    return true;
+  }
+
   function showDepotRegistrationStep(stepNumber) {
     currentDepotStep = stepNumber;
 
@@ -212,57 +316,30 @@ if (depotRegistrationWizard) {
     });
 
     depotStepIndicators.forEach(indicator => {
-      const isActiveStep = Number(indicator.dataset.depotIndicator) === stepNumber;
-      indicator.classList.toggle('active', isActiveStep);
-      indicator.querySelector('.step-circle').classList.toggle('active', isActiveStep);
+      const idx = Number(indicator.dataset.depotIndicator);
+      indicator.classList.toggle('active', idx === stepNumber);
+      indicator.classList.toggle('done', idx < stepNumber);
 
-      if (isActiveStep) {
+      if (idx === stepNumber) {
         indicator.setAttribute('aria-current', 'step');
       } else {
         indicator.removeAttribute('aria-current');
       }
     });
 
-    depotSteps[stepNumber - 1].querySelector('h2').focus();
+    depotSteps[stepNumber - 1]?.querySelector('h2')?.focus();
   }
 
   function updateDescriptionCharacterCount() {
+    if (!depotDescription || !descriptionCharacterCount) return;
     descriptionCharacterCount.textContent =
       `${depotDescription.value.length} / ${depotDescription.maxLength}`;
   }
 
-  const passwordPemilik = document.getElementById('password_pemilik');
-  const passwordConfirmation = document.getElementById('konfirmasi_password');
-
-  function validateDepotPasswordConfirmation() {
-    if (!passwordPemilik || !passwordConfirmation) {
-      return;
-    }
-
-    passwordConfirmation.setCustomValidity(
-      passwordPemilik.value && passwordPemilik.value !== passwordConfirmation.value
-        ? 'Password tidak sama.'
-        : ''
-    );
-  }
-
-  passwordPemilik?.addEventListener('input', validateDepotPasswordConfirmation);
-  passwordConfirmation?.addEventListener('input', validateDepotPasswordConfirmation);
-
   depotRegistrationWizard.querySelectorAll('[data-depot-next]').forEach(button => {
     button.addEventListener('click', () => {
-      const currentSection = depotSteps[currentDepotStep - 1];
-      const invalidField = [...currentSection.querySelectorAll('input, textarea, select')]
-        .find(field => field.willValidate && !field.checkValidity());
-
-      if (invalidField) {
-        invalidField.reportValidity();
-        return;
-      }
-
-      validateDepotPasswordConfirmation();
-      if (passwordConfirmation?.validationMessage) {
-        passwordConfirmation.reportValidity();
+      if (!validateDepotStep(currentDepotStep)) {
+        depotSteps[currentDepotStep - 1]?.querySelector('[aria-invalid="true"]')?.focus();
         return;
       }
 
@@ -279,23 +356,17 @@ if (depotRegistrationWizard) {
   });
 
   depotRegistrationWizard.addEventListener('submit', event => {
-    const invalidField = [...depotRegistrationWizard.elements].find(
-      field => field.willValidate && !field.checkValidity()
-    );
-
-    if (invalidField) {
-      event.preventDefault();
-      const step = invalidField.closest('[data-depot-step]');
-      if (step) {
-        showDepotRegistrationStep(Number(step.dataset.depotStep));
+    for (let step = 1; step <= depotSteps.length; step += 1) {
+      if (!validateDepotStep(step)) {
+        event.preventDefault();
+        showDepotRegistrationStep(step);
+        depotSteps[step - 1]?.querySelector('[aria-invalid="true"]')?.focus();
+        return;
       }
-      invalidField.reportValidity();
-      return;
     }
-
   });
 
-  depotDescription.addEventListener('input', updateDescriptionCharacterCount);
+  depotDescription?.addEventListener('input', updateDescriptionCharacterCount);
   updateDescriptionCharacterCount();
 
   depotRegistrationWizard.querySelectorAll('[data-schedule]').forEach(button => {

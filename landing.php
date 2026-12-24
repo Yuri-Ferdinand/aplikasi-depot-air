@@ -8,40 +8,75 @@ $layout = 'landing';
 include __DIR__ . '/layouts/header.php';
 ?>
 
-<section class="hero">
-  <div class="wrap">
+<section class="hf-hero">
+  <div class="hf-landing-wrap">
     <h1>HYDRO FLOW</h1>
-    <p>Aplikasi pengelolaan depot air yang berfungsi untuk memudahkan pengguna dalam monitoring galon &amp; gas.</p>
+    <p>Aplikasi pengelolaan depot air yang memudahkan pelanggan, pemilik depot, dan admin memantau pesanan galon &amp; gas dalam satu tempat.</p>
+    <div class="hf-hero-actions">
+      <a class="hf-btn hf-btn-white" href="<?= htmlspecialchars(APP_BASE_URL . '/auth/login.php', ENT_QUOTES, 'UTF-8') ?>">
+        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Login Sekarang
+      </a>
+      <a class="hf-btn hf-btn-outline-primary" href="<?= htmlspecialchars(APP_BASE_URL . '/auth/daftar.php', ENT_QUOTES, 'UTF-8') ?>">
+        Daftar Pelanggan
+      </a>
+    </div>
   </div>
 </section>
 
-<section class="dark" id="info">
-  <div class="wrap">
-    <div class="two">
+<section class="hf-landing-section" id="info">
+  <div class="hf-landing-wrap">
+    <div class="hf-landing-two">
       <div>
-        <small>INFORMATION</small>
+        <span class="hf-landing-eyebrow">Informasi</span>
         <h2>Kelola depot air lebih mudah</h2>
       </div>
-      <p>HydroFlow membantu admin, pemilik depot, dan pelanggan mengelola layanan galon air isi ulang dan gas 3 kg di satu tempat. Pesanan, pengiriman, dan riwayat tidak lagi dicatat manual.</p>
+      <p>Hydro Flow membantu admin, pemilik depot, dan pelanggan mengelola layanan galon air isi ulang dan gas 3 kg di satu tempat. Pesanan, pengiriman, dan riwayat tersimpan rapi tanpa pencatatan manual.</p>
     </div>
 
-    <small>FITUR</small>
-    <div class="cards3">
-      <div class="fc"><span>01</span><b>Monitoring Galon &amp; Gas</b><p>Pantau persediaan galon air dan gas dari satu dashboard.</p></div>
-      <div class="fc"><span>02</span><b>Status Pesanan</b><p>Lihat pesanan yang berjalan, dikirim, dan selesai.</p></div>
-      <div class="fc"><span>03</span><b>Riwayat Pengiriman</b><p>Semua pesanan tersimpan rapi dan mudah dicari.</p></div>
+    <span class="hf-landing-eyebrow" id="fitur">Fitur Utama</span>
+    <div class="hf-landing-grid3">
+      <div class="hf-feature-card">
+        <span>01</span>
+        <b>Monitoring Galon &amp; Gas</b>
+        <p>Pantau persediaan galon air dan gas dengan pengingat rutin dari satu dashboard.</p>
+      </div>
+      <div class="hf-feature-card">
+        <span>02</span>
+        <b>Status Pesanan</b>
+        <p>Lihat pesanan yang berjalan, sedang dikirim, hingga selesai secara transparan.</p>
+      </div>
+      <div class="hf-feature-card">
+        <span>03</span>
+        <b>Riwayat Pengiriman</b>
+        <p>Semua transaksi tersimpan rapi, mudah dicari, dan dapat diperiksa kapan saja.</p>
+      </div>
     </div>
 
-    <small>CARA MENGGUNAKAN</small>
-    <div class="steps3">
-      <div><b>1. Masuk</b><p>Login, atau daftar akun jika belum punya.</p></div>
-      <div><b>2. Pesan</b><p>Pilih galon air atau gas 3 kg.</p></div>
-      <div><b>3. Pantau</b><p>Ikuti status pengiriman sampai pesanan tiba.</p></div>
+    <span class="hf-landing-eyebrow">Cara Menggunakan</span>
+    <div class="hf-landing-grid3">
+      <div class="hf-step-card">
+        <b>1. Masuk</b>
+        <p>Login menggunakan akun Anda, atau daftar akun pelanggan maupun pemilik depot.</p>
+      </div>
+      <div class="hf-step-card">
+        <b>2. Pesan</b>
+        <p>Pilih depot langganan atau terdekat, lalu tentukan galon air atau gas 3 kg.</p>
+      </div>
+      <div class="hf-step-card">
+        <b>3. Pantau</b>
+        <p>Ikuti status pengiriman hingga pesanan tiba di alamat Anda.</p>
+      </div>
     </div>
 
-    <div class="cta">
-      <b>Siap mulai?</b>
-      <a class="btn-pill" href="<?= htmlspecialchars(APP_BASE_URL . '/auth/login.php', ENT_QUOTES, 'UTF-8') ?>">Login Sekarang</a>
+    <div class="hf-landing-cta">
+      <div>
+        <b>Siap mulai bersama Hydro Flow?</b>
+        <p class="text-muted mb-0 small">Masuk ke dashboard Anda atau daftarkan depot air Anda hari ini.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="hf-btn hf-btn-outline" href="<?= htmlspecialchars(APP_BASE_URL . '/auth/register-depot.php', ENT_QUOTES, 'UTF-8') ?>">Daftar Depot</a>
+        <a class="hf-btn hf-btn-primary" href="<?= htmlspecialchars(APP_BASE_URL . '/auth/login.php', ENT_QUOTES, 'UTF-8') ?>">Login Sekarang</a>
+      </div>
     </div>
   </div>
 </section>

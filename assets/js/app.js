@@ -13,7 +13,32 @@ function normalizeWhatsAppNumber(value) {
   return digits;
 }
 
-// Dashboard reminder tabs
+// Unified responsive sidebar drawer (Admin, Depot, Pelanggan)
+const hfSidebar = document.getElementById('hfSidebar');
+const hfSidebarToggle = document.getElementById('hfSidebarToggle');
+const hfSidebarBackdrop = document.getElementById('hfSidebarBackdrop');
+
+if (hfSidebar && hfSidebarToggle) {
+  function setSidebarOpen(isOpen) {
+    hfSidebar.classList.toggle('show', isOpen);
+    hfSidebarBackdrop?.classList.toggle('show', isOpen);
+    hfSidebarToggle.setAttribute('aria-expanded', String(isOpen));
+  }
+
+  hfSidebarToggle.addEventListener('click', () => {
+    setSidebarOpen(!hfSidebar.classList.contains('show'));
+  });
+
+  hfSidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && hfSidebar.classList.contains('show')) {
+      setSidebarOpen(false);
+    }
+  });
+}
+
+// Reminder mode tabs (Pelanggan Pengingat)
 const reminderTabs = selectAll('[data-tab]');
 
 reminderTabs.forEach(tab => {
@@ -21,14 +46,17 @@ reminderTabs.forEach(tab => {
     reminderTabs.forEach(otherTab => {
       const isSelected = otherTab === tab;
       otherTab.classList.toggle('on', isSelected);
-      otherTab.setAttribute('aria-selected', isSelected);
+      otherTab.setAttribute('aria-selected', String(isSelected));
     });
 
     selectAll('[data-panel]').forEach(panel => {
       panel.hidden = panel.dataset.panel !== tab.dataset.tab;
     });
 
-    document.getElementById('mode').value = tab.dataset.tab;
+    const modeInput = document.getElementById('mode');
+    if (modeInput) {
+      modeInput.value = tab.dataset.tab;
+    }
   });
 });
 
@@ -61,6 +89,7 @@ if (historyTableBody) {
       return matchesSearch && matchesStatus && matchesProduct;
     });
   }
+
   function sortHistoryRows(rows) {
     const oldestFirst = sortOrder.value === 'lama';
 
@@ -73,6 +102,7 @@ if (historyTableBody) {
         : secondTimestamp - firstTimestamp;
     });
   }
+
   function addPageButton(label, pageNumber, options = {}) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -156,9 +186,8 @@ if (historyTableBody) {
 
   renderHistory();
 
-  const orderDetailsDialog = document.getElementById('detail');
+  const detailModalElement = document.getElementById('customerOrderDetailModal');
   const detailBody = document.getElementById('dBody');
-  const closeDetailsButton = document.getElementById('dTutup');
   const detailLabels = {
     id: 'ID Pesanan',
     tanggal: 'Tanggal',
@@ -171,38 +200,29 @@ if (historyTableBody) {
     status: 'Status',
   };
 
-  historyTableBody.addEventListener('click', event => {
-    const detailsButton = event.target.closest('[data-detail]');
+  if (detailModalElement && detailBody) {
+    const detailModal = new bootstrap.Modal(detailModalElement);
 
-    if (!detailsButton) {
-      return;
-    }
+    historyTableBody.addEventListener('click', event => {
+      const detailsButton = event.target.closest('[data-detail]');
+      if (!detailsButton) return;
 
-    const orderData = JSON.parse(detailsButton.closest('tr').dataset.json);
-    detailBody.textContent = '';
+      const orderData = JSON.parse(detailsButton.closest('tr').dataset.json);
+      detailBody.textContent = '';
 
-    Object.entries(detailLabels).forEach(([key, label]) => {
-      const term = document.createElement('dt');
-      term.textContent = label;
+      Object.entries(detailLabels).forEach(([key, label]) => {
+        const term = document.createElement('dt');
+        term.textContent = label;
 
-      const description = document.createElement('dd');
-      description.textContent = orderData[key];
+        const description = document.createElement('dd');
+        description.textContent = orderData[key];
 
-      detailBody.append(term, description);
+        detailBody.append(term, description);
+      });
+
+      detailModal.show();
     });
-
-    orderDetailsDialog.showModal();
-  });
-
-  closeDetailsButton.addEventListener('click', () => {
-    orderDetailsDialog.close();
-  });
-
-  orderDetailsDialog.addEventListener('click', event => {
-    if (event.target === orderDetailsDialog) {
-      orderDetailsDialog.close();
-    }
-  });
+  }
 }
 
 // Depot selection on the customer ordering page
@@ -211,9 +231,7 @@ const depotChoicePanels = selectAll('[data-depot-panel]');
 
 if (depotChoiceButtons.length) {
   const depotList = document.getElementById('daftarDepot');
-  const depotButtons = depotList
-    ? [...depotList.querySelectorAll('.depot-result')]
-    : [];
+  const depotButtons = depotList ? [...depotList.querySelectorAll('.depot-result')] : [];
   const orderLink = document.getElementById('linkPesan');
   const selectedDepotMessage = document.getElementById('pilihInfo');
   const depotSearch = document.getElementById('cariDepot');
@@ -235,7 +253,7 @@ if (depotChoiceButtons.length) {
     depotChoiceButtons.forEach(button => {
       const selected = button.dataset.depotChoice === choice;
       button.classList.toggle('active', selected);
-      button.setAttribute('aria-selected', selected);
+      button.setAttribute('aria-selected', String(selected));
     });
 
     depotChoicePanels.forEach(panel => {
@@ -246,26 +264,21 @@ if (depotChoiceButtons.length) {
   function selectDepot(name, phone, href, address = '') {
     orderLink.href = href;
     orderLink.hidden = false;
-    selectedDepotMessage.textContent =
-      address ? `${name} — ${address}` : name;
+    selectedDepotMessage.textContent = address ? `${name} — ${address}` : name;
   }
 
-  function showLanggananFeedback(message, type = 'success') {
+  function showLanggananFeedback(message, type = 'is-success') {
     langgananFeedback.textContent = message;
-    langgananFeedback.className = `depot-feedback ${type}`;
+    langgananFeedback.className = `hf-alert ${type} mt-3 mb-0`;
     langgananFeedback.hidden = false;
   }
 
   function loadSavedDepot() {
     const savedDepotJson = localStorage.getItem('hydroflow_langganan');
-
-    if (!savedDepotJson) {
-      return;
-    }
+    if (!savedDepotJson) return;
 
     try {
       const parsedDepot = JSON.parse(savedDepotJson);
-
       if (!parsedDepot.name || !parsedDepot.phone) {
         throw new Error('Data depot langganan tidak lengkap.');
       }
@@ -285,53 +298,42 @@ if (depotChoiceButtons.length) {
 
     depotList.querySelectorAll('li[data-nama]').forEach(depotItem => {
       const matchesSearch = depotItem.dataset.nama.includes(searchTerm);
-      const matchesRadius =
-        Number(depotItem.dataset.distance) <= selectedRadius;
+      const matchesRadius = Number(depotItem.dataset.distance) <= selectedRadius;
       const visible = matchesSearch && matchesRadius;
 
       depotItem.hidden = !visible;
-
-      if (visible) {
-        visibleDepotCount += 1;
-      }
+      if (visible) visibleDepotCount += 1;
     });
 
     noDepotMessage.hidden = visibleDepotCount > 0;
   }
 
   depotChoiceButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      showDepotChoice(button.dataset.depotChoice);
-    });
+    button.addEventListener('click', () => showDepotChoice(button.dataset.depotChoice));
   });
 
   langgananForm.addEventListener('submit', event => {
     event.preventDefault();
 
-    if (!langgananForm.checkValidity()) {
-      langgananForm.reportValidity();
+    const name = langgananForm.elements.nama_depot.value.trim();
+    const phone = normalizeWhatsAppNumber(langgananForm.elements.whatsapp_depot.value);
+
+    if (name.length < 2) {
+      showLanggananFeedback('Nama depot wajib diisi.', 'is-warning');
+      langgananForm.elements.nama_depot.focus();
       return;
     }
-
-    const name = langgananForm.elements.nama_depot.value.trim();
-    const phone = normalizeWhatsAppNumber(
-      langgananForm.elements.whatsapp_depot.value
-    );
 
     if (!/^62\d{9,13}$/.test(phone)) {
       showLanggananFeedback(
         'Nomor WhatsApp depot tidak valid. Periksa kembali nomor yang dimasukkan.',
-        'warning'
+        'is-warning'
       );
+      langgananForm.elements.whatsapp_depot.focus();
       return;
     }
 
-    const depotData = {
-      name,
-      phone,
-      savedAt: new Date().toISOString(),
-    };
-
+    const depotData = { name, phone, savedAt: new Date().toISOString() };
     localStorage.setItem('hydroflow_langganan', JSON.stringify(depotData));
     savedDepot = depotData;
     savedDepotName.textContent = name;
@@ -339,30 +341,20 @@ if (depotChoiceButtons.length) {
     savedDepotCard.hidden = false;
     selectDepot(name, phone, 'pesan.php?depot=langganan');
     showLanggananFeedback(
-      'Depot langganan berhasil disimpan. Silakan lanjut ke formulir pemesanan.'
+      'Depot langganan berhasil disimpan. Klik "Lanjut ke Formulir Pemesanan" di bawah.'
     );
   });
 
   useSavedDepotButton.addEventListener('click', () => {
-    if (!savedDepot) {
-      return;
-    }
-
-    selectDepot(
-      savedDepot.name,
-      savedDepot.phone,
-      'pesan.php?depot=langganan'
-    );
+    if (!savedDepot) return;
+    selectDepot(savedDepot.name, savedDepot.phone, 'pesan.php?depot=langganan');
     showLanggananFeedback('Depot langganan siap digunakan.');
   });
 
   depotButtons.forEach(depotButton => {
     depotButton.addEventListener('click', () => {
       depotButtons.forEach(otherButton => {
-        otherButton.setAttribute(
-          'aria-pressed',
-          otherButton === depotButton
-        );
+        otherButton.setAttribute('aria-pressed', String(otherButton === depotButton));
       });
 
       selectDepot(
@@ -388,12 +380,11 @@ if (depotChoiceButtons.length) {
 
   locationButton.addEventListener('click', () => {
     locationMessage.hidden = false;
-    locationMessage.className = 'depot-feedback';
+    locationMessage.className = 'hf-alert is-info mt-3 mb-0';
 
     if (!navigator.geolocation) {
-      locationMessage.textContent =
-        'Browser ini tidak mendukung akses lokasi.';
-      locationMessage.className = 'depot-feedback warning';
+      locationMessage.textContent = 'Browser ini tidak mendukung akses lokasi.';
+      locationMessage.className = 'hf-alert is-warning mt-3 mb-0';
       return;
     }
 
@@ -401,9 +392,8 @@ if (depotChoiceButtons.length) {
 
     navigator.geolocation.getCurrentPosition(
       () => {
-        locationMessage.textContent =
-          'Lokasi terdeteksi. Menampilkan depot dalam radius 1–3 km.';
-        locationMessage.className = 'depot-feedback success';
+        locationMessage.textContent = 'Lokasi terdeteksi. Menampilkan depot dalam radius 1–3 km.';
+        locationMessage.className = 'hf-alert is-success mt-3 mb-0';
         locationResults.hidden = false;
         applyDepotFilters();
       },
@@ -412,13 +402,9 @@ if (depotChoiceButtons.length) {
         locationMessage.textContent = denied
           ? 'Izin lokasi ditolak. Gunakan depot langganan atau coba lagi.'
           : 'Lokasi tidak dapat dibaca. Coba lagi atau gunakan depot langganan.';
-        locationMessage.className = 'depot-feedback warning';
+        locationMessage.className = 'hf-alert is-warning mt-3 mb-0';
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 300000,
-      }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
     );
   });
 
@@ -426,46 +412,28 @@ if (depotChoiceButtons.length) {
   showDepotChoice('langganan');
 }
 
-// Four-step order form
+// Customer order form with live summary & total price (pelanggan/pesan.php)
 const orderWizard = document.getElementById('wizard');
 
 if (orderWizard) {
   const catalog = JSON.parse(document.getElementById('katalog').textContent);
-  const orderSteps = [...orderWizard.querySelectorAll('[data-step]')];
-  const stepIndicators = [...document.querySelectorAll('#stepper li:not(.line)')];
-  const stepLines = [...document.querySelectorAll('#stepper .line')];
-  const nextStepButton = document.getElementById('next');
-  const previousStepButton = document.getElementById('prev');
   const selectedDepotInfo = document.getElementById('selectedDepot');
-  const selectedDepotNameElement =
-    document.getElementById('selectedDepotName');
-  const selectedDepotPhoneElement =
-    document.getElementById('selectedDepotPhone');
-  const stepButtonLabels = [
-    'Lanjut ke Pilih Layanan',
-    'Lanjut ke Detail Pesanan',
-    'Lanjut ke Konfirmasi',
-    'Kirim Pesanan',
-  ];
-  let currentOrderStep = 1;
+  const selectedDepotNameElement = document.getElementById('selectedDepotName');
+  const selectedDepotPhoneElement = document.getElementById('selectedDepotPhone');
+  const orderFormAlert = document.getElementById('orderFormAlert');
+  const summaryEl = document.getElementById('ringkasan');
 
   function loadSelectedDepot() {
-    if (selectedDepotInfo.dataset.depotSource !== 'langganan') {
-      return;
-    }
+    if (selectedDepotInfo.dataset.depotSource !== 'langganan') return;
 
-    const savedDepotJson =
-      localStorage.getItem('hydroflow_langganan');
-
+    const savedDepotJson = localStorage.getItem('hydroflow_langganan');
     if (!savedDepotJson) {
-      selectedDepotPhoneElement.textContent =
-        'Data depot langganan tidak ditemukan.';
+      selectedDepotPhoneElement.textContent = 'Data depot langganan tidak ditemukan.';
       return;
     }
 
     try {
       const savedDepot = JSON.parse(savedDepotJson);
-
       if (!savedDepot.name || !savedDepot.phone) {
         throw new Error('Data depot langganan tidak lengkap.');
       }
@@ -476,8 +444,7 @@ if (orderWizard) {
       selectedDepotPhoneElement.textContent = savedDepot.phone;
     } catch {
       localStorage.removeItem('hydroflow_langganan');
-      selectedDepotPhoneElement.textContent =
-        'Data depot langganan tidak ditemukan.';
+      selectedDepotPhoneElement.textContent = 'Data depot langganan tidak ditemukan.';
     }
   }
 
@@ -489,23 +456,13 @@ if (orderWizard) {
     return `Rp ${amount.toLocaleString('id-ID')}`;
   }
 
-  function createElement(tagName, className = '', text = '') {
-    const element = document.createElement(tagName);
-
-    if (className) {
-      element.className = className;
-    }
-
-    element.textContent = text;
-    return element;
-  }
-
   function setFieldError(fieldName, message) {
     const field = orderWizard.elements[fieldName];
     const errorMessage = document.getElementById(`err-${fieldName}`);
 
     field.setAttribute('aria-invalid', message ? 'true' : 'false');
-    errorMessage.textContent = message;
+    field.classList.toggle('is-invalid', Boolean(message));
+    if (errorMessage) errorMessage.textContent = message;
 
     return Boolean(message);
   }
@@ -530,7 +487,7 @@ if (orderWizard) {
     );
 
     if (hasNameError || hasPhoneError || hasAddressError) {
-      orderWizard.querySelector('[aria-invalid="true"]').focus();
+      orderWizard.querySelector('[aria-invalid="true"]')?.focus();
       return false;
     }
 
@@ -550,108 +507,70 @@ if (orderWizard) {
     return Math.min(20, Math.max(1, quantity));
   }
 
-  function updateDisplayedPrices() {
-    const selectedWaterPrice = catalog['Galon Air'][getFieldValue('merk')];
-    const selectedGasPrice = catalog['Gas LPG'][getFieldValue('tipe')];
+  function updateServicePanels() {
+    orderWizard.querySelector('[data-sec="galon"]').hidden = !isWaterOrderSelected();
+    orderWizard.querySelector('[data-sec="gas"]').hidden = !isGasOrderSelected();
 
-    document.getElementById('pill-galon').textContent =
-      `${formatCurrency(selectedWaterPrice)} / galon`;
-    document.getElementById('pill-gas').textContent =
-      `${formatCurrency(selectedGasPrice)} / tabung`;
+    const waterPrice = catalog['Galon Air'][getFieldValue('merk')];
+    const gasPrice = catalog['Gas LPG'][getFieldValue('tipe')];
+
+    document.getElementById('pill-galon').textContent = `${formatCurrency(waterPrice)} / galon`;
+    document.getElementById('pill-gas').textContent = `${formatCurrency(gasPrice)} / tabung`;
   }
 
-  function addSummaryBlock(container, title, stepToEdit) {
-    const block = createElement('section', 'sum-blok');
-    const heading = createElement('div', 'sum-head');
-    const titleText = createElement('b', '', title);
-    const editButton = createElement('button', 'ubah', 'Ubah');
-
-    editButton.type = 'button';
-    editButton.setAttribute('aria-label', `Ubah ${title}`);
-    editButton.addEventListener('click', () => showOrderStep(stepToEdit));
-
-    heading.append(titleText, editButton);
-    block.appendChild(heading);
-    container.appendChild(block);
-
-    return block;
+  function createRow(label, value) {
+    const row = document.createElement('div');
+    row.className = 'hf-summary-row';
+    const left = document.createElement('span');
+    left.textContent = label;
+    const right = document.createElement('span');
+    right.textContent = value;
+    row.append(left, right);
+    return row;
   }
 
-  function addSummaryRow(block, label, value) {
-    const row = createElement('div', 'sum-row');
-    row.append(
-      createElement('span', '', label),
-      createElement('span', '', value)
-    );
-    block.appendChild(row);
-  }
+  function renderLiveSummary() {
+    updateServicePanels();
+    summaryEl.textContent = '';
 
-  function addOrderItem(block, itemName, unitPrice, quantity) {
-    const itemSubtotal = unitPrice * quantity;
-    const item = createElement('div', 'sum-item');
-    const itemDescription = createElement('div');
+    const depotSec = document.createElement('div');
+    depotSec.className = 'hf-summary-section';
+    depotSec.appendChild(createRow('Depot', selectedDepotInfo.dataset.depotName || '-'));
+    depotSec.appendChild(createRow('Penerima', getFieldValue('nama').trim() || 'Belum diisi'));
+    summaryEl.appendChild(depotSec);
 
-    itemDescription.append(
-      createElement('b', '', itemName),
-      createElement('small', '', `${quantity} unit x ${formatCurrency(unitPrice)}`)
-    );
-
-    item.append(
-      itemDescription,
-      createElement('b', '', formatCurrency(itemSubtotal))
-    );
-    block.appendChild(item);
-
-    return itemSubtotal;
-  }
-
-  function renderOrderSummary() {
-    const summary = document.getElementById('ringkasan');
-    summary.textContent = '';
-
-    const deliveryBlock = addSummaryBlock(summary, 'Data Pengiriman', 1);
-    addSummaryRow(deliveryBlock, 'Nama Penerima', getFieldValue('nama').trim());
-    addSummaryRow(deliveryBlock, 'No. WhatsApp', getFieldValue('wa').trim());
-    addSummaryRow(deliveryBlock, 'Alamat Lengkap', getFieldValue('alamat').trim());
-
-    const deliveryNote = getFieldValue('catatan').trim();
-    if (deliveryNote) {
-      addSummaryRow(deliveryBlock, 'Catatan', deliveryNote);
-    }
-
-    const itemsBlock = addSummaryBlock(summary, 'Detail Pesanan & Items', 3);
+    const itemsSec = document.createElement('div');
+    itemsSec.className = 'hf-summary-section';
     let totalPrice = 0;
 
     if (isWaterOrderSelected()) {
-      const waterPrice = catalog['Galon Air'][getFieldValue('merk')];
-      totalPrice += addOrderItem(
-        itemsBlock,
-        getFieldValue('merk'),
-        waterPrice,
-        getOrderQuantity('jml_galon')
-      );
+      const merk = getFieldValue('merk');
+      const qty = getOrderQuantity('jml_galon');
+      const subtotal = catalog['Galon Air'][merk] * qty;
+      totalPrice += subtotal;
+      itemsSec.appendChild(createRow(`${qty} × ${merk}`, formatCurrency(subtotal)));
     }
 
     if (isGasOrderSelected()) {
-      const gasPrice = catalog['Gas LPG'][getFieldValue('tipe')];
-      totalPrice += addOrderItem(
-        itemsBlock,
-        getFieldValue('tipe'),
-        gasPrice,
-        getOrderQuantity('jml_gas')
-      );
+      const tipe = getFieldValue('tipe');
+      const qty = getOrderQuantity('jml_gas');
+      const subtotal = catalog['Gas LPG'][tipe] * qty;
+      totalPrice += subtotal;
+      itemsSec.appendChild(createRow(`${qty} × ${tipe}`, formatCurrency(subtotal)));
     }
 
-    const totalRow = createElement('div', 'sum-total');
-    totalRow.append(
-      createElement('span', '', 'Total Pembayaran'),
-      createElement('b', '', formatCurrency(totalPrice))
-    );
-    itemsBlock.appendChild(totalRow);
+    const paymentLabel = orderWizard.elements.bayar.selectedOptions[0]?.textContent || '-';
+    itemsSec.appendChild(createRow('Pembayaran', paymentLabel));
+    summaryEl.appendChild(itemsSec);
 
-    const paymentBlock = addSummaryBlock(summary, 'Pembayaran', 3);
-    const paymentMethod = orderWizard.elements['bayar'].selectedOptions[0].textContent;
-    addSummaryRow(paymentBlock, 'Metode', paymentMethod);
+    const totalRow = document.createElement('div');
+    totalRow.className = 'hf-summary-total';
+    const totalLabel = document.createElement('span');
+    totalLabel.textContent = 'Total Harga';
+    const totalValue = document.createElement('strong');
+    totalValue.textContent = formatCurrency(totalPrice);
+    totalRow.append(totalLabel, totalValue);
+    summaryEl.appendChild(totalRow);
   }
 
   function buildWhatsAppMessage() {
@@ -661,30 +580,21 @@ if (orderWizard) {
 
     if (isWaterOrderSelected()) {
       const waterName = getFieldValue('merk');
-      const waterPrice = catalog['Galon Air'][waterName];
       const waterQuantity = getOrderQuantity('jml_galon');
-      const waterSubtotal = waterPrice * waterQuantity;
-
-      items.push(
-        `- ${waterQuantity} x ${waterName} — ${formatCurrency(waterSubtotal)}`
-      );
+      const waterSubtotal = catalog['Galon Air'][waterName] * waterQuantity;
+      items.push(`- ${waterQuantity} x ${waterName} — ${formatCurrency(waterSubtotal)}`);
       totalPrice += waterSubtotal;
     }
 
     if (isGasOrderSelected()) {
       const gasName = getFieldValue('tipe');
-      const gasPrice = catalog['Gas LPG'][gasName];
       const gasQuantity = getOrderQuantity('jml_gas');
-      const gasSubtotal = gasPrice * gasQuantity;
-
-      items.push(
-        `- ${gasQuantity} x ${gasName} — ${formatCurrency(gasSubtotal)}`
-      );
+      const gasSubtotal = catalog['Gas LPG'][gasName] * gasQuantity;
+      items.push(`- ${gasQuantity} x ${gasName} — ${formatCurrency(gasSubtotal)}`);
       totalPrice += gasSubtotal;
     }
 
-    const paymentMethod =
-      orderWizard.elements.bayar.selectedOptions[0].textContent;
+    const paymentMethod = orderWizard.elements.bayar.selectedOptions[0].textContent;
     const note = getFieldValue('catatan').trim();
 
     return [
@@ -710,86 +620,44 @@ if (orderWizard) {
     ].join('\n');
   }
 
-  function showOrderStep(stepNumber) {
-    currentOrderStep = stepNumber;
-
-    orderSteps.forEach(step => {
-      step.hidden = Number(step.dataset.step) !== stepNumber;
+  orderWizard.querySelectorAll('[data-qty]').forEach(button => {
+    button.addEventListener('click', () => {
+      const fieldName = button.dataset.qty;
+      const quantityInput = orderWizard.elements[fieldName];
+      const currentQuantity = parseInt(quantityInput.value, 10) || 1;
+      const changeAmount = Number(button.dataset.delta);
+      quantityInput.value = Math.min(20, Math.max(1, currentQuantity + changeAmount));
+      renderLiveSummary();
     });
-
-    stepIndicators.forEach((indicator, index) => {
-      const isCurrentOrCompleted = index + 1 <= stepNumber;
-      indicator.classList.toggle('on', isCurrentOrCompleted);
-
-      if (index + 1 === stepNumber) {
-        indicator.setAttribute('aria-current', 'step');
-      } else {
-        indicator.removeAttribute('aria-current');
-      }
-    });
-
-    stepLines.forEach((line, index) => {
-      line.classList.toggle('on', stepNumber > index + 1);
-    });
-
-    previousStepButton.style.visibility = stepNumber === 1 ? 'hidden' : 'visible';
-    nextStepButton.textContent = stepButtonLabels[stepNumber - 1];
-    nextStepButton.type = stepNumber === 4 ? 'submit' : 'button';
-    nextStepButton.classList.toggle('green', stepNumber === 4);
-
-    if (stepNumber === 3) {
-      orderWizard.querySelector('[data-sec="galon"]').hidden = !isWaterOrderSelected();
-      orderWizard.querySelector('[data-sec="gas"]').hidden = !isGasOrderSelected();
-      updateDisplayedPrices();
-    }
-
-    if (stepNumber === 4) {
-      renderOrderSummary();
-    }
-
-    orderSteps[stepNumber - 1].querySelector('h2').focus();
-  }
-
-  function goToNextOrderStep() {
-    if (currentOrderStep === 1 && !validateDeliveryDetails()) {
-      return;
-    }
-
-    showOrderStep(currentOrderStep + 1);
-  }
-
-  nextStepButton.addEventListener('click', event => {
-    if (currentOrderStep < 4) {
-      event.preventDefault();
-      goToNextOrderStep();
-    }
   });
 
-  previousStepButton.addEventListener('click', () => {
-    showOrderStep(currentOrderStep - 1);
+  orderWizard.addEventListener('input', renderLiveSummary);
+  orderWizard.addEventListener('change', event => {
+    if (event.target.id === 'jml_galon' || event.target.id === 'jml_gas') {
+      event.target.value = getOrderQuantity(event.target.id);
+    }
+    renderLiveSummary();
   });
 
   orderWizard.addEventListener('submit', event => {
     event.preventDefault();
+    orderFormAlert.hidden = true;
 
-    if (currentOrderStep < 4) {
-      goToNextOrderStep();
+    if (!validateDeliveryDetails()) {
+      orderFormAlert.textContent = 'Mohon lengkapi data pengiriman yang masih belum valid.';
+      orderFormAlert.hidden = false;
       return;
     }
 
-    const phone = normalizeWhatsAppNumber(
-      selectedDepotInfo.dataset.depotPhone || ''
-    );
-
+    const phone = normalizeWhatsAppNumber(selectedDepotInfo.dataset.depotPhone || '');
     if (!/^62\d{9,13}$/.test(phone)) {
-      alert(
-        'Nomor WhatsApp depot belum tersedia. Kembali ke halaman pemesanan dan periksa depot yang dipilih.'
-      );
+      orderFormAlert.textContent =
+        'Nomor WhatsApp depot belum tersedia. Kembali ke halaman pemesanan dan periksa depot yang dipilih.';
+      orderFormAlert.hidden = false;
       return;
     }
 
     const message = buildWhatsAppMessage();
-
     sessionStorage.setItem(
       'hydroflow_pending_order',
       JSON.stringify({
@@ -801,53 +669,11 @@ if (orderWizard) {
       })
     );
 
-    window.location.href =
-      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  });
-
-  orderWizard.addEventListener('keydown', event => {
-    const isEnterKey = event.key === 'Enter';
-    const isTextArea = event.target.tagName === 'TEXTAREA';
-    const isButton = event.target.tagName === 'BUTTON';
-
-    if (isEnterKey && currentOrderStep < 4 && !isTextArea && !isButton) {
-      event.preventDefault();
-      goToNextOrderStep();
-    }
-  });
-
-  orderWizard.querySelectorAll('[data-qty]').forEach(button => {
-    button.addEventListener('click', () => {
-      const fieldName = button.dataset.qty;
-      const quantityInput = orderWizard.elements[fieldName];
-      const currentQuantity = parseInt(quantityInput.value, 10) || 1;
-      const changeAmount = Number(button.dataset.delta);
-
-      quantityInput.value = Math.min(20, Math.max(1, currentQuantity + changeAmount));
-    });
-  });
-
-  ['jml_galon', 'jml_gas'].forEach(fieldName => {
-    orderWizard.elements[fieldName].addEventListener('change', event => {
-      event.target.value = getOrderQuantity(fieldName);
-    });
-  });
-
-  ['merk', 'tipe'].forEach(fieldName => {
-    orderWizard.elements[fieldName].addEventListener('change', updateDisplayedPrices);
+    window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   });
 
   loadSelectedDepot();
-  showOrderStep(1);
-}
-
-// Admin: responsive sidebar
-const adminSidebarToggle = document.getElementById('adminSidebarToggle');
-
-if (adminSidebarToggle) {
-  adminSidebarToggle.addEventListener('click', () => {
-    document.getElementById('adminSidebar').classList.toggle('show');
-  });
+  renderLiveSummary();
 }
 
 // Admin: search and filter rows
@@ -862,13 +688,8 @@ if (adminRows) {
   const allAdminRows = [...adminRows.rows];
 
   function getSelectedAdminFilter() {
-    const activeChip = adminFilterButtons.find(button =>
-      button.classList.contains('active')
-    );
-
-    return activeChip?.dataset.adminFilter
-      || adminFilterControl?.value
-      || 'semua';
+    const activeChip = adminFilterButtons.find(button => button.classList.contains('active'));
+    return activeChip?.dataset.adminFilter || adminFilterControl?.value || 'semua';
   }
 
   function applyAdminFilters() {
@@ -880,25 +701,16 @@ if (adminRows) {
     allAdminRows.forEach(row => {
       const matchesSearch = !searchTerm || row.dataset.search.includes(searchTerm);
       const rowFilter = row.dataset.filter || row.dataset[filterField] || '';
-      const matchesFilter = filterValue === 'semua'
-        || rowFilter.split(' ').includes(filterValue);
+      const matchesFilter = filterValue === 'semua' || rowFilter.split(' ').includes(filterValue);
 
       row.hidden = !(matchesSearch && matchesFilter);
-
-      if (!row.hidden) {
-        visibleCount += 1;
-      }
+      if (!row.hidden) visibleCount += 1;
     });
 
-    if (adminEmpty) {
-      adminEmpty.hidden = visibleCount > 0;
-    }
-
+    if (adminEmpty) adminEmpty.hidden = visibleCount > 0;
     if (adminCountText) {
-      const label = adminRows.closest('.admin-card')
-        ?.querySelector('h2')?.textContent.toLowerCase() || 'data';
-      adminCountText.textContent =
-        `Menampilkan ${visibleCount} dari ${allAdminRows.length} ${label}`;
+      const label = adminRows.closest('.hf-card')?.querySelector('h2')?.textContent.toLowerCase() || 'data';
+      adminCountText.textContent = `Menampilkan ${visibleCount} dari ${allAdminRows.length} ${label}`;
     }
   }
 
@@ -943,28 +755,30 @@ if (verificationModalElement) {
       verificationReasonWrap.hidden = isApproval;
       verificationReason.value = '';
       verificationConfirm.textContent = isApproval ? 'Setujui' : 'Tolak';
-      verificationConfirm.className = isApproval
-        ? 'btn btn-success'
-        : 'btn btn-danger';
+      verificationConfirm.className = isApproval ? 'btn btn-success btn-sm' : 'btn btn-danger btn-sm';
       verificationModal.show();
     });
   });
 
   verificationConfirm.addEventListener('click', () => {
-    if (!selectedVerificationRow) {
-      return;
-    }
+    if (!selectedVerificationRow) return;
 
     const isApproval = selectedVerificationAction === 'approve';
     const newStatus = isApproval ? 'disetujui' : 'ditolak';
     const approveButton = selectedVerificationRow.querySelector('[data-action="approve"]');
     const rejectButton = selectedVerificationRow.querySelector('[data-action="reject"]');
+    const statusBadge = selectedVerificationRow.querySelector('[data-status-badge]');
 
     selectedVerificationRow.dataset.status = newStatus;
     approveButton.disabled = isApproval;
     rejectButton.disabled = !isApproval;
     approveButton.classList.toggle('selected', isApproval);
     rejectButton.classList.toggle('selected', !isApproval);
+
+    if (statusBadge) {
+      statusBadge.textContent = isApproval ? 'Disetujui' : 'Ditolak';
+      statusBadge.className = `hf-badge ${isApproval ? 'is-success' : 'is-danger'}`;
+    }
 
     verificationModal.hide();
     document.getElementById('adminSearch')?.dispatchEvent(new Event('input'));
@@ -1024,52 +838,21 @@ if (depotDetailModalElement) {
 document.querySelectorAll('[data-user-toggle]').forEach(button => {
   button.addEventListener('click', () => {
     const row = button.closest('tr');
-    const statusBadge = row.querySelector('.admin-status');
+    const statusBadge = row.querySelector('[data-user-status]');
     const isActive = row.dataset.status === 'aktif';
 
     row.dataset.status = isActive ? 'dinonaktifkan' : 'aktif';
-    statusBadge.textContent = isActive ? 'Dinonaktifkan' : 'Aktif';
-    statusBadge.classList.toggle('active', !isActive);
-    statusBadge.classList.toggle('disabled', isActive);
+    if (statusBadge) {
+      statusBadge.textContent = isActive ? 'Dinonaktifkan' : 'Aktif';
+      statusBadge.className = `hf-badge ${isActive ? 'is-danger' : 'is-success'}`;
+    }
     button.textContent = isActive ? 'Aktifkan' : 'Nonaktifkan';
     button.classList.toggle('btn-outline-danger', !isActive);
     button.classList.toggle('btn-outline-success', isActive);
   });
 });
 
-// Admin: order detail
-const orderDetailModalElement = document.getElementById('orderDetailModal');
-
-if (orderDetailModalElement) {
-  const orderDetailModal = new bootstrap.Modal(orderDetailModalElement);
-  const statusLabels = {
-    baru: 'Baru',
-    diproses: 'Diproses',
-    dalam_perjalanan: 'Dalam Perjalanan',
-    selesai: 'Selesai',
-    dibatalkan: 'Dibatalkan',
-  };
-
-  document.querySelectorAll('[data-order-detail]').forEach(button => {
-    button.addEventListener('click', () => {
-      const order = JSON.parse(button.dataset.detail);
-      document.getElementById('orderDetailCode').textContent = order.kode;
-      document.getElementById('orderDetailCustomer').textContent = order.pelanggan;
-      document.getElementById('orderDetailDepot').textContent = order.depot;
-      document.getElementById('orderDetailAddress').textContent = order.alamat;
-      document.getElementById('orderDetailItem').textContent = order.item;
-      document.getElementById('orderDetailTotal').textContent =
-        `Rp ${order.total.toLocaleString('id-ID')}`;
-      document.getElementById('orderDetailPayment').textContent = order.pembayaran;
-      document.getElementById('orderDetailStatus').textContent =
-        statusLabels[order.status];
-      document.getElementById('orderDetailDate').textContent = order.tanggal;
-      orderDetailModal.show();
-    });
-  });
-}
-
-// Profile forms: preview save feedback and depot map controls
+// Profile forms: save feedback
 const customerProfileForm = document.getElementById('customerProfileForm');
 
 if (customerProfileForm) {
@@ -1115,7 +898,7 @@ if (depotProfileForm) {
       return;
     }
 
-    successMessage.classList.add('show');
+    successMessage.hidden = false;
     successMessage.focus();
   });
 }

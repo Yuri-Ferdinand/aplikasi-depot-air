@@ -10,16 +10,20 @@ $depotParam = (string) ($_GET['depot'] ?? '');
 $selectedDepot = null;
 
 if ($depotParam === 'langganan') {
-    $saved = pelanggan_saved_depot($conn, $userId);
-    if ($saved !== null) {
-        $isReg = $saved['depot_id'] !== null && ($saved['status_verifikasi'] ?? '') === 'disetujui';
-        $selectedDepot = [
-            'source' => $isReg ? 'database' : 'langganan',
-            'depot_id' => $isReg ? (int) $saved['depot_id'] : null,
-            'nama' => (string) $saved['nama_depot'],
-            'nomor_whatsapp' => (string) $saved['nomor_whatsapp'],
-            'terdaftar' => $isReg,
-        ];
+    try {
+        $saved = pelanggan_saved_depot($conn, $userId);
+        if ($saved !== null) {
+            $isReg = $saved['depot_id'] !== null && ($saved['status_verifikasi'] ?? '') === 'disetujui';
+            $selectedDepot = [
+                'source' => $isReg ? 'database' : 'langganan',
+                'depot_id' => $isReg ? (int) $saved['depot_id'] : null,
+                'nama' => (string) $saved['nama_depot'],
+                'nomor_whatsapp' => (string) $saved['nomor_whatsapp'],
+                'terdaftar' => $isReg,
+            ];
+        }
+    } catch (mysqli_sql_exception $e) {
+        error_log('[pelanggan/pesan] ' . $e->getMessage());
     }
 } elseif ($depotParam === 'selected' && !empty($_SESSION['selected_depot']) && is_array($_SESSION['selected_depot'])) {
     $selectedDepot = $_SESSION['selected_depot'];
@@ -54,7 +58,6 @@ if ($selectedDepot === null || empty($selectedDepot['nama']) || empty($selectedD
 $_SESSION['selected_depot'] = $selectedDepot;
 $depotId = !empty($selectedDepot['depot_id']) ? (int) $selectedDepot['depot_id'] : null;
 
-// Ambil katalog produk dari database HANYA jika depot terdaftar
 $katalog = [
     'Galon Air' => [],
     'Gas LPG' => [],
@@ -74,7 +77,6 @@ if ($depotId !== null) {
     mysqli_stmt_close($pStmt);
 }
 
-// Fallback katalog manual jika depot belum terdaftar atau belum mengisi produk
 if ($katalog['Galon Air'] === []) {
     $katalog['Galon Air'] = ['Aqua (19L)' => 18000, 'Le Minerale (19L)' => 18000, 'Isi Ulang Air 19L' => 6000];
 }
@@ -89,155 +91,138 @@ $metode = [
 ];
 
 $layanan = [
-    'galon' => ['💧', 'Galon Air Mineral', 'Hanya isi ulang galon air'],
-    'gas' => ['🔥', 'Gas LPG', 'Hanya isi ulang gas LPG'],
-    'keduanya' => ['💧🔥', 'Keduanya (Galon & Gas)', 'Pesan galon air sekaligus gas LPG dalam satu pesanan'],
+    'galon'    => ['bi-droplet-fill', 'Galon Air Mineral',      'Hanya isi ulang galon air'],
+    'gas'      => ['bi-fire',         'Gas LPG',                'Hanya isi ulang gas LPG'],
+    'keduanya' => ['bi-layers-fill',  'Keduanya (Galon & Gas)', 'Pesan galon air sekaligus gas LPG'],
 ];
 
 $csrfToken = csrf_token();
 $csrfJson = json_encode($csrfToken);
 $depotJson = json_encode($selectedDepot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
-$pageTitle = 'Buat Pesanan Isi Ulang';
-$layout = 'wizard';
-$footerScripts = [];
+$pageTitle = 'Formulir Pemesanan';
+$activeMenu = 'pemesanan';
+$layout = 'pelanggan';
 $inlineScript = <<<JS
 (() => {
   const csrfToken = {$csrfJson};
   const selectedDepot = {$depotJson};
   const catalog = JSON.parse(document.getElementById('katalog').textContent);
-  const wizard = document.getElementById('orderWizard');
-  const steps = [...wizard.querySelectorAll('[data-step]')];
-  const indicators = [...document.querySelectorAll('#stepper li:not(.line)')];
-  const lines = [...document.querySelectorAll('#stepper .line')];
-  const nextBtn = document.getElementById('next');
-  const prevBtn = document.getElementById('prev');
+  const form = document.getElementById('orderWizard');
+  const summaryEl = document.getElementById('ringkasan');
   const feedbackEl = document.getElementById('orderFeedback');
   const waBox = document.getElementById('waReadyBox');
   const waLink = document.getElementById('waOpenLink');
   const waPreview = document.getElementById('waMessagePreview');
-  const stepLabels = ['Lanjut ke Pilih Layanan', 'Lanjut ke Detail Pesanan', 'Lanjut ke Konfirmasi', 'Siapkan Pesanan WhatsApp'];
-  let currentStep = 1;
+  const submitBtn = document.getElementById('submitOrderBtn');
 
-  const val = name => wizard.elements[name].value;
+  const val = name => form.elements[name].value;
   const fmtRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   const hasWater = () => ['galon', 'keduanya'].includes(val('layanan'));
   const hasGas = () => ['gas', 'keduanya'].includes(val('layanan'));
   const getQty = name => Math.min(20, Math.max(1, parseInt(val(name), 10) || 1));
 
   function setErr(name, msg) {
-    wizard.elements[name].setAttribute('aria-invalid', msg ? 'true' : 'false');
+    const field = form.elements[name];
+    field.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    field.classList.toggle('is-invalid', Boolean(msg));
     document.getElementById('err-' + name).textContent = msg;
     return Boolean(msg);
   }
 
-  function validateStep1() {
+  function validateDelivery() {
     const e1 = setErr('nama', val('nama').trim() ? '' : 'Nama penerima wajib diisi.');
     const phone = val('wa').replace(/[\s-]/g, '');
     const e2 = setErr('wa', /^(\+62|62|0)8\d{8,12}$/.test(phone) ? '' : 'Nomor WhatsApp tidak valid. Contoh: 081234567890.');
     const e3 = setErr('alamat', val('alamat').trim() ? '' : 'Alamat lengkap wajib diisi.');
-    return !(e1 || e2 || e3);
+    if (e1 || e2 || e3) {
+      form.querySelector('[aria-invalid="true"]')?.focus();
+      return false;
+    }
+    return true;
   }
 
-  function updatePills() {
+  function createRow(label, value) {
+    const row = document.createElement('div');
+    row.className = 'hf-summary-row';
+    const left = document.createElement('span');
+    left.textContent = label;
+    const right = document.createElement('span');
+    right.textContent = value;
+    row.append(left, right);
+    return row;
+  }
+
+  function renderLiveSummary() {
+    form.querySelector('[data-sec="galon"]').hidden = !hasWater();
+    form.querySelector('[data-sec="gas"]').hidden = !hasGas();
+
     const wPrice = catalog['Galon Air'][val('merk')] ?? 0;
     const gPrice = catalog['Gas LPG'][val('tipe')] ?? 0;
     document.getElementById('pill-galon').textContent = fmtRp(wPrice) + ' / galon';
     document.getElementById('pill-gas').textContent = fmtRp(gPrice) + ' / tabung';
-  }
 
-  function renderSummary() {
-    const box = document.getElementById('ringkasan');
-    box.textContent = '';
-    const addBlock = (title, rows) => {
-      const sec = document.createElement('section');
-      sec.className = 'sum-blok';
-      const head = document.createElement('div');
-      head.className = 'sum-head';
-      const b = document.createElement('b');
-      b.textContent = title;
-      head.appendChild(b);
-      sec.appendChild(head);
-      rows.forEach(([k, v]) => {
-        const r = document.createElement('div');
-        r.className = 'sum-row';
-        const s1 = document.createElement('span');
-        s1.textContent = k;
-        const s2 = document.createElement('span');
-        s2.textContent = v;
-        r.append(s1, s2);
-        sec.appendChild(r);
-      });
-      box.appendChild(sec);
-    };
+    summaryEl.textContent = '';
 
-    addBlock('Data Pengiriman', [
-      ['Nama Penerima', val('nama').trim()],
-      ['No. WhatsApp', val('wa').trim()],
-      ['Alamat', val('alamat').trim()],
-      ['Catatan', val('catatan').trim() || '-'],
-    ]);
+    const depotSec = document.createElement('div');
+    depotSec.className = 'hf-summary-section';
+    depotSec.appendChild(createRow('Depot', selectedDepot.nama || '-'));
+    depotSec.appendChild(createRow('Penerima', val('nama').trim() || 'Belum diisi'));
+    summaryEl.appendChild(depotSec);
 
-    const itemRows = [];
+    const itemsSec = document.createElement('div');
+    itemsSec.className = 'hf-summary-section';
     let total = 0;
+
     if (hasWater()) {
-      const p = catalog['Galon Air'][val('merk')] ?? 0;
       const q = getQty('jml_galon');
-      total += p * q;
-      itemRows.push([val('merk') + ' (' + q + 'x)', fmtRp(p * q)]);
+      const sub = wPrice * q;
+      total += sub;
+      itemsSec.appendChild(createRow(q + ' × ' + val('merk'), fmtRp(sub)));
     }
     if (hasGas()) {
-      const p = catalog['Gas LPG'][val('tipe')] ?? 0;
       const q = getQty('jml_gas');
-      total += p * q;
-      itemRows.push([val('tipe') + ' (' + q + 'x)', fmtRp(p * q)]);
+      const sub = gPrice * q;
+      total += sub;
+      itemsSec.appendChild(createRow(q + ' × ' + val('tipe'), fmtRp(sub)));
     }
-    itemRows.push(['Estimasi Total', fmtRp(total)]);
-    itemRows.push(['Pembayaran', wizard.elements.bayar.selectedOptions[0].textContent]);
-    addBlock('Detail Pesanan', itemRows);
+    itemsSec.appendChild(createRow('Pembayaran', form.elements.bayar.selectedOptions[0]?.textContent || '-'));
+    summaryEl.appendChild(itemsSec);
+
+    const totalRow = document.createElement('div');
+    totalRow.className = 'hf-summary-total';
+    const tl = document.createElement('span');
+    tl.textContent = 'Total Harga';
+    const tv = document.createElement('strong');
+    tv.textContent = fmtRp(total);
+    totalRow.append(tl, tv);
+    summaryEl.appendChild(totalRow);
   }
 
-  function showStep(n) {
-    currentStep = n;
-    steps.forEach(s => { s.hidden = Number(s.dataset.step) !== n; });
-    indicators.forEach((ind, i) => ind.classList.toggle('on', i + 1 <= n));
-    lines.forEach((ln, i) => ln.classList.toggle('on', n > i + 1));
-    prevBtn.style.visibility = n === 1 ? 'hidden' : 'visible';
-    nextBtn.textContent = stepLabels[n - 1];
-    nextBtn.type = n === 4 ? 'submit' : 'button';
-    nextBtn.classList.toggle('green', n === 4);
-    if (n === 3) {
-      wizard.querySelector('[data-sec="galon"]').hidden = !hasWater();
-      wizard.querySelector('[data-sec="gas"]').hidden = !hasGas();
-      updatePills();
-    }
-    if (n === 4) {
-      renderSummary();
-    }
-  }
-
-  nextBtn.addEventListener('click', e => {
-    if (currentStep < 4) {
-      e.preventDefault();
-      if (currentStep === 1 && !validateStep1()) return;
-      showStep(currentStep + 1);
-    }
-  });
-  prevBtn.addEventListener('click', () => showStep(Math.max(1, currentStep - 1)));
-
-  wizard.querySelectorAll('[data-qty]').forEach(btn => {
+  form.querySelectorAll('[data-qty]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const inp = wizard.elements[btn.dataset.qty];
+      const inp = form.elements[btn.dataset.qty];
       inp.value = Math.min(20, Math.max(1, (parseInt(inp.value, 10) || 1) + Number(btn.dataset.delta)));
+      renderLiveSummary();
     });
   });
-  ['merk', 'tipe'].forEach(f => wizard.elements[f].addEventListener('change', updatePills));
 
-  wizard.addEventListener('submit', async e => {
+  form.addEventListener('input', renderLiveSummary);
+  form.addEventListener('change', e => {
+    if (e.target.id === 'jml_galon' || e.target.id === 'jml_gas') {
+      e.target.value = getQty(e.target.id);
+    }
+    renderLiveSummary();
+  });
+
+  form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (currentStep < 4) {
-      if (currentStep === 1 && !validateStep1()) return;
-      showStep(currentStep + 1);
+    feedbackEl.hidden = true;
+
+    if (!validateDelivery()) {
+      feedbackEl.textContent = 'Mohon lengkapi data pengiriman yang masih belum valid.';
+      feedbackEl.className = 'hf-alert is-danger mt-3 mb-0';
+      feedbackEl.hidden = false;
       return;
     }
 
@@ -245,8 +230,7 @@ $inlineScript = <<<JS
     if (hasWater()) items.push({ produk: val('merk'), jumlah: getQty('jml_galon') });
     if (hasGas()) items.push({ produk: val('tipe'), jumlah: getQty('jml_gas') });
 
-    nextBtn.disabled = true;
-    feedbackEl.hidden = true;
+    submitBtn.disabled = true;
 
     try {
       const res = await fetch('api.php', {
@@ -273,173 +257,218 @@ $inlineScript = <<<JS
       const data = await res.json();
       if (!res.ok || !data.success) {
         feedbackEl.textContent = data.message || 'Gagal menyiapkan pesanan.';
-        feedbackEl.className = 'depot-feedback warning';
+        feedbackEl.className = 'hf-alert is-warning mt-3 mb-0';
         feedbackEl.hidden = false;
-        nextBtn.disabled = false;
+        submitBtn.disabled = false;
         return;
       }
 
       waLink.href = data.wa_url;
       waPreview.textContent = data.pesan_whatsapp;
       waBox.hidden = false;
-      feedbackEl.textContent = 'Pesanan ' + data.kode_pesanan + ' disiapkan (Total ' + fmtRp(data.total) + '). Menunggu pelanggan mengirim melalui WhatsApp.';
-      feedbackEl.className = 'depot-feedback success';
+      feedbackEl.textContent = 'Pesanan ' + data.kode_pesanan + ' disiapkan (Total ' + fmtRp(data.total) + '). Menunggu Anda mengirim melalui WhatsApp.';
+      feedbackEl.className = 'hf-alert is-success mt-3 mb-0';
       feedbackEl.hidden = false;
       window.open(data.wa_url, '_blank', 'noopener');
     } catch {
       feedbackEl.textContent = 'Terjadi kesalahan koneksi ke server.';
-      feedbackEl.className = 'depot-feedback warning';
+      feedbackEl.className = 'hf-alert is-warning mt-3 mb-0';
       feedbackEl.hidden = false;
-      nextBtn.disabled = false;
+      submitBtn.disabled = false;
     }
   });
 
-  showStep(1);
+  renderLiveSummary();
 })();
 JS;
 
 include __DIR__ . '/../layouts/header.php';
 ?>
 
-<div class="wiz-card">
-  <h1>Buat Pesanan Isi Ulang</h1>
-  <section id="selectedDepot" class="selected-depot">
-    <div>
-      <span>Depot tujuan</span>
-      <b><?= e($selectedDepot['nama']) ?></b>
-      <small>
-        <?= e($selectedDepot['nomor_whatsapp']) ?>
-        <?= !empty($selectedDepot['terdaftar']) ? ' · Terdaftar di Hydro Flow' : ' · Belum terverifikasi / Manual' ?>
-      </small>
-    </div>
-    <a href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">Ganti Depot</a>
-  </section>
+<section class="hf-banner">
+  <div>
+    <span class="hf-banner-eyebrow">Langkah 2 dari 2</span>
+    <h1>Formulir Pemesanan</h1>
+    <p>Lengkapi detail pengiriman dan produk. Total akhir dihitung ulang secara aman di server.</p>
+  </div>
+  <a class="hf-btn hf-btn-white" href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i> Ganti Depot
+  </a>
+</section>
 
-  <ol class="stepper" id="stepper" aria-label="Langkah pemesanan">
-    <li>1<span>Data Pengiriman</span></li><li class="line" aria-hidden="true"></li>
-    <li>2<span>Pilih Layanan</span></li><li class="line" aria-hidden="true"></li>
-    <li>3<span>Detail Pesanan</span></li><li class="line" aria-hidden="true"></li>
-    <li>4<span>Konfirmasi</span></li>
-  </ol>
+<section id="selectedDepot" class="hf-selected-depot-bar">
+  <div>
+    <span class="hf-eyebrow">Depot Tujuan</span>
+    <b><?= e($selectedDepot['nama']) ?></b>
+    <small>
+      <?= e($selectedDepot['nomor_whatsapp']) ?>
+      <?= !empty($selectedDepot['terdaftar']) ? ' · Terdaftar di Hydro Flow' : ' · Belum terverifikasi / Manual' ?>
+    </small>
+  </div>
+  <a class="hf-btn hf-btn-outline-primary hf-btn-sm" href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">Ubah Depot</a>
+</section>
 
-  <form id="orderWizard" novalidate>
-    <section data-step="1">
-      <h2 tabindex="-1">Data Alamat Pengiriman</h2>
-      <p class="sub">Informasi ini digunakan untuk mengarahkan kurir ke lokasi Anda.</p>
-      <div class="fld">
-        <label for="nama">Nama Penerima <span class="req">*</span></label>
-        <input type="text" id="nama" name="nama" maxlength="60" autocomplete="name" value="<?= e($user['nama']) ?>">
-        <span class="err" id="err-nama"></span>
+<form id="orderWizard" class="hf-order-layout" novalidate>
+  <div class="d-grid gap-3">
+    <section class="hf-card">
+      <div class="hf-card-header">
+        <div>
+          <span class="hf-eyebrow">Bagian 1</span>
+          <h2>Data Alamat Pengiriman</h2>
+          <p>Informasi penerima yang digunakan kurir saat mengantar pesanan.</p>
+        </div>
+      </div>
 
-        <label for="wa">Nomor WhatsApp / HP <span class="req">*</span></label>
-        <input type="tel" id="wa" name="wa" inputmode="tel" autocomplete="tel" placeholder="081234567890" value="<?= e($user['no_hp']) ?>">
-        <span class="err" id="err-wa"></span>
+      <div class="hf-form-grid-2">
+        <div class="hf-field">
+          <label class="hf-label" for="nama">Nama Penerima <span class="hf-req">*</span></label>
+          <input class="hf-input" type="text" id="nama" name="nama" maxlength="60" autocomplete="name" value="<?= e($user['nama']) ?>">
+          <span class="hf-field-error" id="err-nama"></span>
+        </div>
 
-        <label for="alamat">Alamat Lengkap <span class="req">*</span></label>
-        <textarea id="alamat" name="alamat" rows="3" maxlength="200"><?= e($user['alamat'] ?? '') ?></textarea>
-        <span class="err" id="err-alamat"></span>
+        <div class="hf-field">
+          <label class="hf-label" for="wa">Nomor WhatsApp / HP <span class="hf-req">*</span></label>
+          <input class="hf-input" type="tel" id="wa" name="wa" inputmode="tel" autocomplete="tel" placeholder="081234567890" value="<?= e($user['no_hp']) ?>">
+          <span class="hf-field-error" id="err-wa"></span>
+        </div>
+      </div>
 
-        <label for="catatan">Catatan Patokan Lokasi</label>
-        <input type="text" id="catatan" name="catatan" maxlength="120" placeholder="Contoh: rumah cat biru samping pagar putih">
+      <div class="hf-field">
+        <label class="hf-label" for="alamat">Alamat Lengkap <span class="hf-req">*</span></label>
+        <textarea class="hf-input" id="alamat" name="alamat" rows="3" maxlength="200"><?= e($user['alamat'] ?? '') ?></textarea>
+        <span class="hf-field-error" id="err-alamat"></span>
+      </div>
+
+      <div class="hf-field">
+        <label class="hf-label" for="catatan">Catatan Patokan Lokasi <span class="text-muted fw-normal">(opsional)</span></label>
+        <input class="hf-input" type="text" id="catatan" name="catatan" maxlength="120" placeholder="Contoh: rumah cat biru samping pagar putih">
       </div>
     </section>
 
-    <section data-step="2" hidden>
-      <h2 tabindex="-1">Pilih Jenis Layanan</h2>
-      <p class="sub">Silakan pilih item yang ingin Anda pesan untuk diantar hari ini.</p>
-      <div class="opts" role="radiogroup" aria-label="Jenis layanan">
+    <section class="hf-card">
+      <div class="hf-card-header">
+        <div>
+          <span class="hf-eyebrow">Bagian 2</span>
+          <h2>Pilih Layanan &amp; Jumlah</h2>
+          <p>Pilih jenis layanan, merk/tipe, dan jumlah unit yang dipesan.</p>
+        </div>
+      </div>
+
+      <div class="hf-service-grid mb-3" role="radiogroup" aria-label="Jenis layanan">
         <?php foreach ($layanan as $k => [$ikon, $judul, $ket]): ?>
-        <label class="opt">
+        <label class="hf-service-opt">
           <input type="radio" name="layanan" value="<?= e($k) ?>" <?= $k === 'galon' ? 'checked' : '' ?>>
-          <span class="opt-in">
-            <span class="opt-ic" aria-hidden="true"><?= $ikon ?></span>
+          <span class="hf-service-card">
+            <span class="hf-service-icon" aria-hidden="true"><i class="bi <?= e($ikon) ?>"></i></span>
             <b><?= e($judul) ?></b>
             <small><?= e($ket) ?></small>
           </span>
         </label>
         <?php endforeach; ?>
       </div>
-    </section>
 
-    <section data-step="3" hidden>
-      <h2 tabindex="-1">Jumlah dan Spesifikasi Pesanan</h2>
-      <p class="sub">Total akhir akan dihitung ulang secara aman di server.</p>
-
-      <div class="panel" data-sec="galon">
-        <div class="panel-head"><b>Pilihan Galon Air</b><span class="pill" id="pill-galon"></span></div>
-        <div class="panel-row">
-          <div>
-            <label for="merk">Merk Galon</label>
-            <select id="merk" name="merk">
+      <div class="hf-item-panel" data-sec="galon">
+        <div class="hf-item-panel-head">
+          <strong class="text-primary"><i class="bi bi-droplet-fill me-1" aria-hidden="true"></i>Pilihan Galon Air</strong>
+          <span class="hf-badge is-primary" id="pill-galon"></span>
+        </div>
+        <div class="hf-item-panel-row">
+          <div class="hf-field mb-0">
+            <label class="hf-label" for="merk">Merk Galon</label>
+            <select class="form-select" id="merk" name="merk">
               <?php foreach ($katalog['Galon Air'] as $v => $h): ?>
                 <option><?= e($v) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
-          <div>
-            <label for="jml_galon">Jumlah Galon</label>
-            <div class="qty">
-              <button type="button" data-qty="jml_galon" data-delta="-1" aria-label="Kurangi">−</button>
+          <div class="hf-field mb-0">
+            <label class="hf-label" for="jml_galon">Jumlah Galon</label>
+            <div class="hf-qty">
+              <button type="button" data-qty="jml_galon" data-delta="-1" aria-label="Kurangi galon">&minus;</button>
               <input type="number" id="jml_galon" name="jml_galon" min="1" max="20" value="1">
-              <button type="button" data-qty="jml_galon" data-delta="1" aria-label="Tambah">+</button>
+              <button type="button" data-qty="jml_galon" data-delta="1" aria-label="Tambah galon">+</button>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="panel gas" data-sec="gas">
-        <div class="panel-head"><b>Pilihan Gas LPG</b><span class="pill" id="pill-gas"></span></div>
-        <div class="panel-row">
-          <div>
-            <label for="tipe">Tipe Tabung Gas</label>
-            <select id="tipe" name="tipe">
+      <div class="hf-item-panel" data-sec="gas" hidden>
+        <div class="hf-item-panel-head">
+          <strong class="text-success"><i class="bi bi-fire me-1" aria-hidden="true"></i>Pilihan Gas LPG</strong>
+          <span class="hf-badge is-success" id="pill-gas"></span>
+        </div>
+        <div class="hf-item-panel-row">
+          <div class="hf-field mb-0">
+            <label class="hf-label" for="tipe">Tipe Tabung Gas</label>
+            <select class="form-select" id="tipe" name="tipe">
               <?php foreach ($katalog['Gas LPG'] as $v => $h): ?>
                 <option><?= e($v) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
-          <div>
-            <label for="jml_gas">Jumlah Tabung</label>
-            <div class="qty">
-              <button type="button" data-qty="jml_gas" data-delta="-1" aria-label="Kurangi">−</button>
+          <div class="hf-field mb-0">
+            <label class="hf-label" for="jml_gas">Jumlah Tabung</label>
+            <div class="hf-qty">
+              <button type="button" data-qty="jml_gas" data-delta="-1" aria-label="Kurangi tabung gas">&minus;</button>
               <input type="number" id="jml_gas" name="jml_gas" min="1" max="20" value="1">
-              <button type="button" data-qty="jml_gas" data-delta="1" aria-label="Tambah">+</button>
+              <button type="button" data-qty="jml_gas" data-delta="1" aria-label="Tambah tabung gas">+</button>
             </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="fld">
-        <label for="bayar">Metode Pembayaran</label>
-        <select id="bayar" name="bayar">
+    <section class="hf-card">
+      <div class="hf-card-header">
+        <div>
+          <span class="hf-eyebrow">Bagian 3</span>
+          <h2>Metode Pembayaran</h2>
+          <p>Pilih metode pembayaran yang paling nyaman untuk Anda.</p>
+        </div>
+      </div>
+
+      <div class="hf-field mb-0">
+        <label class="hf-label" for="bayar">Metode Pembayaran</label>
+        <select class="form-select" id="bayar" name="bayar">
           <?php foreach ($metode as $k => $lbl): ?>
             <option value="<?= e($k) ?>"><?= e($lbl) ?></option>
           <?php endforeach; ?>
         </select>
       </div>
     </section>
+  </div>
 
-    <section data-step="4" hidden>
-      <h2 tabindex="-1">Konfirmasi Pesanan</h2>
-      <p class="sub">Setelah disiapkan, Anda tetap perlu menekan tombol <b>Kirim</b> di WhatsApp.</p>
-      <div class="sum" id="ringkasan"></div>
-      <p id="orderFeedback" class="depot-feedback" role="status" hidden></p>
-      <div id="waReadyBox" class="card" style="margin-top:1rem;padding:1rem;" hidden>
-        <b>Pesanan disiapkan — Menunggu Anda mengirim melalui WhatsApp</b>
-        <pre id="waMessagePreview" style="white-space:pre-wrap;font-size:0.85rem;margin:0.75rem 0;background:#f7f9fc;padding:0.75rem;border-radius:8px;"></pre>
-        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-          <a id="waOpenLink" class="btn green" href="#" target="_blank" rel="noopener">Buka WhatsApp &amp; Kirim</a>
-          <a class="btn-out" href="<?= e(APP_BASE_URL . '/pelanggan/riwayat.php') ?>">Lihat Riwayat Pesanan</a>
-        </div>
+  <aside class="hf-card hf-order-summary-sticky" aria-label="Ringkasan pesanan">
+    <div class="hf-card-header">
+      <div>
+        <span class="hf-eyebrow">Konfirmasi</span>
+        <h2>Ringkasan Pesanan</h2>
       </div>
-    </section>
-
-    <div class="wiz-nav">
-      <button type="button" class="btn-out" id="prev">Kembali</button>
-      <button type="button" class="btn" id="next">Lanjut ke Pilih Layanan</button>
     </div>
-  </form>
-</div>
+
+    <div id="ringkasan"></div>
+
+    <button type="submit" class="hf-btn hf-btn-primary hf-btn-block mt-3" id="submitOrderBtn">
+      <i class="bi bi-whatsapp" aria-hidden="true"></i> Konfirmasi &amp; Siapkan WhatsApp
+    </button>
+    <p class="hf-field-help text-center mt-2 mb-0">
+      Setelah disiapkan, tekan tombol Kirim pada WhatsApp.
+    </p>
+
+    <div id="orderFeedback" class="hf-alert is-info mt-3 mb-0" role="status" hidden></div>
+
+    <div id="waReadyBox" class="mt-3 pt-3 border-top" hidden>
+      <strong class="d-block small mb-2">Pesan siap dikirim via WhatsApp:</strong>
+      <pre id="waMessagePreview" class="p-2 rounded bg-light small text-wrap mb-2"></pre>
+      <div class="d-grid gap-2">
+        <a id="waOpenLink" class="hf-btn hf-btn-success hf-btn-sm" href="#" target="_blank" rel="noopener">
+          <i class="bi bi-whatsapp" aria-hidden="true"></i> Buka WhatsApp &amp; Kirim
+        </a>
+        <a class="hf-btn hf-btn-outline hf-btn-sm" href="<?= e(APP_BASE_URL . '/pelanggan/riwayat.php') ?>">Lihat Riwayat Pesanan</a>
+      </div>
+    </div>
+  </aside>
+</form>
 
 <script type="application/json" id="katalog"><?= json_encode($katalog, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 

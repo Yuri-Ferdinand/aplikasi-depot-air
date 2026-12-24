@@ -6,7 +6,6 @@ require_once __DIR__ . '/_bootstrap.php';
 $admin = admin_require_page($conn);
 $flash = admin_flash_get();
 
-// Filter, pencarian, dan pagination server-side
 $search = trim((string) ($_GET['q'] ?? ''));
 $roleFilter = (string) ($_GET['role'] ?? 'semua');
 if (!in_array($roleFilter, ['semua', 'pelanggan', 'depot'], true)) {
@@ -19,7 +18,6 @@ if (!in_array($statusFilter, ['semua', 'aktif', 'dinonaktifkan'], true)) {
 $requestedPage = max(1, (int) ($_GET['page'] ?? 1));
 $perPage = 10;
 
-// Ringkasan statistik pengguna (hanya pelanggan & pemilik depot)
 $statRes = mysqli_query(
     $conn,
     'SELECT
@@ -40,7 +38,6 @@ $stats = [
     'nonaktif' => (int) ($userStats['total_nonaktif'] ?? 0),
 ];
 
-// Bangun WHERE clause dengan prepared statement
 $where = ['role IN ("pelanggan", "depot")'];
 $params = [];
 $types = '';
@@ -199,7 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ? `Nonaktifkan akun "${name}"? Pengguna tidak akan bisa login hingga diaktifkan kembali.`
           : `Aktifkan kembali akun "${name}"?`;
         confirmBtn.textContent = isDeactivating ? 'Nonaktifkan' : 'Aktifkan';
-        confirmBtn.className = isDeactivating ? 'btn btn-danger' : 'btn btn-success';
+        confirmBtn.className = isDeactivating ? 'btn btn-danger btn-sm' : 'btn btn-success btn-sm';
         actionModal.show();
       });
     });
@@ -213,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
         titleEl.textContent = 'Reset Password Pengguna';
         textEl.textContent = `Buat password sementara baru untuk "${name}"? Password lama tidak akan berlaku lagi dan password baru hanya ditampilkan satu kali.`;
         confirmBtn.textContent = 'Reset Password';
-        confirmBtn.className = 'btn btn-warning';
+        confirmBtn.className = 'btn btn-warning btn-sm';
         actionModal.show();
       });
     });
@@ -225,64 +222,75 @@ include __DIR__ . '/../layouts/header.php';
 
 <?= admin_render_flash($flash) ?>
 
-<section class="admin-banner">
-  <h1>Pengguna</h1>
-  <p>Kelola status akun pelanggan dan pemilik depot. Akun admin dilindungi dari perubahan lintas admin.</p>
+<section class="hf-banner">
+  <div>
+    <span class="hf-banner-eyebrow">Panel Administrasi</span>
+    <h1>Pengguna</h1>
+    <p>Kelola status akun pelanggan dan pemilik depot. Akun admin dilindungi dari perubahan lintas admin.</p>
+  </div>
 </section>
 
-<section class="admin-stat-grid" aria-label="Ringkasan pengguna">
-  <article class="admin-stat">
-    <span class="admin-stat-icon"><i class="bi bi-people"></i></span>
-    <div><span class="admin-stat-label">Total Pengguna</span><strong class="admin-stat-value"><?= $stats['total'] ?></strong></div>
+<section class="hf-stat-grid cols-4" aria-label="Ringkasan pengguna">
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Total Pengguna</span><strong class="hf-stat-value"><?= $stats['total'] ?></strong></div>
   </article>
-  <article class="admin-stat">
-    <span class="admin-stat-icon success"><i class="bi bi-person-check"></i></span>
-    <div><span class="admin-stat-label">Akun Aktif</span><strong class="admin-stat-value"><?= $stats['aktif'] ?></strong></div>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon is-success" aria-hidden="true"><i class="bi bi-person-check"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Akun Aktif</span><strong class="hf-stat-value"><?= $stats['aktif'] ?></strong></div>
   </article>
-  <article class="admin-stat">
-    <span class="admin-stat-icon warning"><i class="bi bi-shop"></i></span>
-    <div><span class="admin-stat-label">Pemilik Depot</span><strong class="admin-stat-value"><?= $stats['depot'] ?></strong></div>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon is-warning" aria-hidden="true"><i class="bi bi-shop"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Pemilik Depot</span><strong class="hf-stat-value"><?= $stats['depot'] ?></strong></div>
   </article>
-  <article class="admin-stat">
-    <span class="admin-stat-icon danger"><i class="bi bi-person-x"></i></span>
-    <div><span class="admin-stat-label">Dinonaktifkan</span><strong class="admin-stat-value"><?= $stats['nonaktif'] ?></strong></div>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon is-danger" aria-hidden="true"><i class="bi bi-person-x"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Dinonaktifkan</span><strong class="hf-stat-value"><?= $stats['nonaktif'] ?></strong></div>
   </article>
 </section>
 
-<section class="admin-card">
-  <div class="admin-card-header">
+<section class="hf-card">
+  <div class="hf-card-header">
     <div>
       <h2>Daftar Pengguna</h2>
       <p>Seluruh perubahan status aktif/nonaktif dan reset password dicatat dalam log administrasi.</p>
     </div>
-    <span class="admin-count">
+    <span class="text-muted small fw-semibold">
       Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> pengguna
     </span>
   </div>
 
-  <form class="admin-toolbar" method="get" action="pengguna.php">
-    <label class="admin-search">
-      <span class="visually-hidden">Cari pengguna</span>
-      <input class="form-control" name="q" type="search" value="<?= admin_e($search) ?>" placeholder="Cari nama, email, nomor HP, atau ID..." autocomplete="off">
-    </label>
-    <select class="form-select" style="max-width: 190px;" name="role" aria-label="Filter peran">
-      <option value="semua" <?= $roleFilter === 'semua' ? 'selected' : '' ?>>Semua Peran</option>
-      <option value="pelanggan" <?= $roleFilter === 'pelanggan' ? 'selected' : '' ?>>Pelanggan</option>
-      <option value="depot" <?= $roleFilter === 'depot' ? 'selected' : '' ?>>Pemilik Depot</option>
-    </select>
-    <select class="form-select" style="max-width: 180px;" name="status" aria-label="Filter status">
-      <option value="semua" <?= $statusFilter === 'semua' ? 'selected' : '' ?>>Semua Status</option>
-      <option value="aktif" <?= $statusFilter === 'aktif' ? 'selected' : '' ?>>Aktif</option>
-      <option value="dinonaktifkan" <?= $statusFilter === 'dinonaktifkan' ? 'selected' : '' ?>>Dinonaktifkan</option>
-    </select>
-    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Filter</button>
-    <?php if ($search !== '' || $roleFilter !== 'semua' || $statusFilter !== 'semua'): ?>
-    <a class="btn btn-outline-secondary" href="pengguna.php">Reset</a>
-    <?php endif; ?>
+  <form class="row g-2 mb-3 align-items-center" method="get" action="pengguna.php">
+    <div class="col-lg-5">
+      <div class="hf-search-wrap mw-100">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input class="hf-input" name="q" type="search" value="<?= admin_e($search) ?>" placeholder="Cari nama, email, nomor HP, atau ID..." autocomplete="off" aria-label="Cari pengguna">
+      </div>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <select class="form-select" name="role" aria-label="Filter peran">
+        <option value="semua" <?= $roleFilter === 'semua' ? 'selected' : '' ?>>Semua Peran</option>
+        <option value="pelanggan" <?= $roleFilter === 'pelanggan' ? 'selected' : '' ?>>Pelanggan</option>
+        <option value="depot" <?= $roleFilter === 'depot' ? 'selected' : '' ?>>Pemilik Depot</option>
+      </select>
+    </div>
+    <div class="col-sm-4 col-lg-2">
+      <select class="form-select" name="status" aria-label="Filter status">
+        <option value="semua" <?= $statusFilter === 'semua' ? 'selected' : '' ?>>Semua Status</option>
+        <option value="aktif" <?= $statusFilter === 'aktif' ? 'selected' : '' ?>>Aktif</option>
+        <option value="dinonaktifkan" <?= $statusFilter === 'dinonaktifkan' ? 'selected' : '' ?>>Dinonaktifkan</option>
+      </select>
+    </div>
+    <div class="col-sm-4 col-lg-3 d-flex gap-2">
+      <button class="hf-btn hf-btn-primary hf-btn-sm" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Filter</button>
+      <?php if ($search !== '' || $roleFilter !== 'semua' || $statusFilter !== 'semua'): ?>
+      <a class="hf-btn hf-btn-outline hf-btn-sm" href="pengguna.php">Reset</a>
+      <?php endif; ?>
+    </div>
   </form>
 
   <div class="table-responsive">
-    <table class="table admin-table mb-0">
+    <table class="hf-table">
       <thead>
         <tr>
           <th>ID</th>
@@ -298,7 +306,7 @@ include __DIR__ . '/../layouts/header.php';
       <tbody>
         <?php if ($users === []): ?>
         <tr>
-          <td colspan="8" class="admin-empty">Tidak ada pengguna yang cocok.</td>
+          <td colspan="8" class="hf-empty">Tidak ada pengguna yang cocok.</td>
         </tr>
         <?php else: ?>
         <?php foreach ($users as $user): ?>
@@ -310,25 +318,25 @@ include __DIR__ . '/../layouts/header.php';
         ?>
         <tr>
           <td><strong><?= admin_e($userCode) ?></strong></td>
-          <td><?= admin_e($user['nama']) ?></td>
+          <td class="fw-semibold"><?= admin_e($user['nama']) ?></td>
           <td><?= admin_e($user['email']) ?></td>
           <td><?= admin_e($user['no_hp'] !== '' ? $user['no_hp'] : '-') ?></td>
           <td><?= $user['role'] === 'depot' ? 'Pemilik Depot' : 'Pelanggan' ?></td>
           <td><?= admin_e(admin_format_date($user['created_at'])) ?></td>
           <td>
-            <span class="admin-status <?= $isActive ? 'active' : 'disabled' ?>">
+            <span class="hf-badge <?= $isActive ? 'is-success' : 'is-danger' ?>">
               <?= $isActive ? 'Aktif' : 'Dinonaktifkan' ?>
             </span>
           </td>
           <td>
             <div class="d-flex gap-1 flex-nowrap">
-              <button class="btn btn-sm btn-outline-primary admin-action-button"
+              <button class="hf-btn hf-btn-outline-primary hf-btn-sm"
                       type="button"
                       data-admin-user-detail
                       data-user-id="<?= $userId ?>">
                 Detail
               </button>
-              <button class="btn btn-sm <?= $isActive ? 'btn-outline-danger' : 'btn-outline-success' ?> admin-action-button"
+              <button class="btn btn-sm <?= $isActive ? 'btn-outline-danger' : 'btn-outline-success' ?> text-nowrap"
                       type="button"
                       data-admin-user-toggle
                       data-user-id="<?= $userId ?>"
@@ -337,7 +345,7 @@ include __DIR__ . '/../layouts/header.php';
                       <?= $isSelfOrAdmin ? 'disabled' : '' ?>>
                 <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
               </button>
-              <button class="btn btn-sm btn-outline-warning admin-action-button"
+              <button class="btn btn-sm btn-outline-warning text-nowrap"
                       type="button"
                       data-admin-user-reset
                       data-user-id="<?= $userId ?>"
@@ -354,18 +362,20 @@ include __DIR__ . '/../layouts/header.php';
     </table>
   </div>
 
-  <?= admin_render_pagination($pagination, ['q' => $search, 'role' => $roleFilter, 'status' => $statusFilter]) ?>
+  <div class="mt-3">
+    <?= admin_render_pagination($pagination, ['q' => $search, 'role' => $roleFilter, 'status' => $statusFilter]) ?>
+  </div>
 </section>
 
 <div class="modal fade" id="adminUserDetailModal" tabindex="-1" aria-labelledby="adminUserDetailTitle" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title fs-5" id="adminUserDetailTitle">Detail Pengguna</h2>
+        <h2 class="modal-title fs-5 fw-bold" id="adminUserDetailTitle">Detail Pengguna</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body">
-        <dl class="admin-detail-grid">
+        <dl class="hf-detail-grid">
           <dt>ID</dt><dd id="adminUserDetailCode"></dd>
           <dt>Nama</dt><dd id="adminUserDetailName"></dd>
           <dt>Email</dt><dd id="adminUserDetailEmail"></dd>
@@ -376,8 +386,8 @@ include __DIR__ . '/../layouts/header.php';
           <dt>Aktivitas</dt><dd id="adminUserDetailStats"></dd>
           <dt>Terdaftar</dt><dd id="adminUserDetailCreated"></dd>
         </dl>
-        <h3 class="fs-6 mt-4 mb-2">Log Administrasi Terakhir</h3>
-        <ul class="admin-product-list" id="adminUserDetailLogs"></ul>
+        <h3 class="fs-6 fw-bold mt-4 mb-2">Log Administrasi Terakhir</h3>
+        <ul class="hf-product-list" id="adminUserDetailLogs"></ul>
       </div>
     </div>
   </div>
@@ -392,15 +402,15 @@ include __DIR__ . '/../layouts/header.php';
       <input type="hidden" name="aktif" id="adminUserActionAktif" value="">
       <input type="hidden" name="return_to" value="<?= admin_e($currentReturnUrl) ?>">
       <div class="modal-header">
-        <h2 class="modal-title fs-5" id="adminUserActionTitle">Konfirmasi</h2>
+        <h2 class="modal-title fs-5 fw-bold" id="adminUserActionTitle">Konfirmasi</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body">
         <p class="mb-0" id="adminUserActionText"></p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-        <button type="submit" class="btn btn-primary" id="adminUserActionConfirm">Konfirmasi</button>
+        <button type="button" class="hf-btn hf-btn-outline hf-btn-sm" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="adminUserActionConfirm">Konfirmasi</button>
       </div>
     </form>
   </div>

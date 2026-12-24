@@ -71,70 +71,87 @@ $avatarInitial = strtoupper(mb_substr(trim((string) $user['nama']), 0, 1) ?: 'P'
 $pageTitle = 'Edit Profil';
 $activeMenu = 'profil';
 $layout = 'pelanggan';
-$footerScripts = [APP_BASE_URL . '/assets/js/auth.js'];
 include __DIR__ . '/../layouts/header.php';
 ?>
 
-<section class="banner">
-  <h1>Edit Profil Pelanggan</h1>
-  <p>Perbarui data akun yang digunakan untuk pemesanan dan kontak pengiriman.</p>
+<section class="hf-banner">
+  <div>
+    <span class="hf-banner-eyebrow">Pengaturan akun</span>
+    <h1>Edit Profil Pelanggan</h1>
+    <p>Perbarui data akun yang digunakan untuk pemesanan dan kontak pengiriman.</p>
+  </div>
 </section>
 
-<div class="profile-grid">
-  <section class="card profile-card" aria-labelledby="profile-form-title">
-    <h2 id="profile-form-title">Data Akun</h2>
-    <p class="note">Kolom password boleh dikosongkan jika tidak ingin mengganti password.</p>
+<div class="hf-profile-grid">
+  <section class="hf-card" aria-labelledby="profile-form-title">
+    <div class="hf-card-header">
+      <div>
+        <h2 id="profile-form-title">Data Akun</h2>
+        <p>Kolom password boleh dikosongkan jika tidak ingin mengganti password.</p>
+      </div>
+    </div>
 
     <?php if ($error !== ''): ?>
-    <div class="profile-feedback" style="background:#fdecea;color:#b42318;" role="alert"><?= e($error) ?></div>
+    <div class="hf-alert is-danger" role="alert">
+      <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+      <span><?= e($error) ?></span>
+    </div>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-    <div class="profile-feedback" role="status"><?= e($success) ?></div>
+    <div class="hf-alert is-success" role="status">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span><?= e($success) ?></span>
+    </div>
     <?php endif; ?>
 
-    <form method="post" action="profil.php" class="profile-form">
+    <form method="post" action="profil.php">
       <?= csrf_field() ?>
-      <label for="nama">Nama lengkap</label>
-      <input type="text" id="nama" name="nama" value="<?= e($user['nama']) ?>" maxlength="120" required>
+      <div class="hf-field">
+        <label class="hf-label" for="nama">Nama lengkap</label>
+        <input class="hf-input" type="text" id="nama" name="nama" value="<?= e($user['nama']) ?>" maxlength="120" required>
+      </div>
 
-      <div class="field-grid">
-        <div>
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" value="<?= e($user['email']) ?>" maxlength="150" required>
+      <div class="hf-form-grid-2">
+        <div class="hf-field">
+          <label class="hf-label" for="email">Email</label>
+          <input class="hf-input" type="email" id="email" name="email" value="<?= e($user['email']) ?>" maxlength="150" required>
         </div>
-        <div>
-          <label for="no_hp">Nomor WhatsApp / HP</label>
-          <input type="tel" id="no_hp" name="no_hp" value="<?= e($user['no_hp']) ?>" pattern="[0-9+ ]{10,16}" required>
-          <span class="field-help">Nomor akan dinormalisasi ke format 62.</span>
+        <div class="hf-field">
+          <label class="hf-label" for="no_hp">Nomor WhatsApp / HP</label>
+          <input class="hf-input" type="tel" id="no_hp" name="no_hp" value="<?= e($user['no_hp']) ?>" pattern="[0-9+ ]{10,16}" required>
+          <span class="hf-field-help">Nomor akan dinormalisasi ke format 62.</span>
         </div>
       </div>
 
-      <label for="alamat">Alamat pengiriman utama</label>
-      <textarea id="alamat" name="alamat" rows="3" maxlength="255"><?= e($user['alamat'] ?? '') ?></textarea>
+      <div class="hf-field">
+        <label class="hf-label" for="alamat">Alamat pengiriman utama</label>
+        <textarea class="hf-input" id="alamat" name="alamat" rows="3" maxlength="255"><?= e($user['alamat'] ?? '') ?></textarea>
+      </div>
 
-      <div class="field-grid">
-        <div>
-          <label for="password">Password baru</label>
-          <input type="password" id="password" name="password" minlength="8" autocomplete="new-password">
-          <span class="field-help">Minimal 8 karakter (huruf dan angka).</span>
+      <div class="hf-form-grid-2">
+        <div class="hf-field">
+          <label class="hf-label" for="password">Password baru</label>
+          <input class="hf-input" type="password" id="password" name="password" minlength="8" autocomplete="new-password" placeholder="Kosongkan jika tetap">
+          <span class="hf-field-help">Minimal 8 karakter (huruf dan angka).</span>
         </div>
-        <div>
-          <label for="password_confirmation">Konfirmasi password baru</label>
-          <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password">
+        <div class="hf-field">
+          <label class="hf-label" for="password_confirmation">Konfirmasi password baru</label>
+          <input class="hf-input" type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" placeholder="Ulangi password baru">
         </div>
       </div>
 
-      <div class="profile-actions">
-        <button type="reset" class="btn-out">Batal</button>
-        <button type="submit" class="btn">Simpan Perubahan</button>
+      <div class="hf-reg-actions">
+        <button type="reset" class="hf-btn hf-btn-outline">Batal</button>
+        <button type="submit" class="hf-btn hf-btn-primary">Simpan Perubahan</button>
       </div>
     </form>
   </section>
 
-  <aside class="card profile-summary">
-    <div class="profile-avatar" aria-hidden="true"><?= e($avatarInitial) ?></div>
-    <h2><?= e($user['nama']) ?></h2>
-    <p>Pelanggan HydroFlow</p>
+  <aside class="hf-card hf-profile-aside">
+    <div class="hf-profile-avatar-lg" aria-hidden="true"><?= e($avatarInitial) ?></div>
+    <span class="hf-eyebrow">Akun Pelanggan</span>
+    <h2 class="h5 fw-bold mb-1"><?= e($user['nama']) ?></h2>
+    <p class="text-muted small mb-0"><?= e($user['email']) ?></p>
   </aside>
 </div>
 

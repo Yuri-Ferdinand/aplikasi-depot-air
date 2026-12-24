@@ -16,7 +16,6 @@ foreach (array_merge($rawFooterScripts, $rawExtraScripts) as $script) {
     if ($trimmed === '') {
         continue;
     }
-    // Only allow safe local paths or HTTPS CDN URLs.
     if (str_starts_with($trimmed, '/') && !str_starts_with($trimmed, '//') && !str_contains($trimmed, '..')) {
         $validScripts[] = $trimmed;
     } elseif (preg_match('#^https://(cdn\.jsdelivr\.net|fonts\.googleapis\.com)/#i', $trimmed)) {
@@ -25,16 +24,16 @@ foreach (array_merge($rawFooterScripts, $rawExtraScripts) as $script) {
 }
 ?>
 <?php if ($layout === 'landing'): ?>
-<footer class="foot">
-  <div class="wrap">
+<footer class="hf-landing-footer">
+  <div class="hf-landing-wrap hf-landing-footer-grid">
     <div>
-      <b class="big">HYDRO FLOW</b>
-      <p>Kelola depot air lebih mudah, dari galon sampai gas 3 kg.</p>
+      <b class="fs-5 text-primary">HYDRO FLOW</b>
+      <p class="text-muted mt-2 mb-0 small">Kelola depot air lebih mudah, dari galon sampai gas 3 kg.</p>
     </div>
     <div>
       <small>MENU</small>
       <a href="<?= htmlspecialchars($baseUrl . '/landing.php', ENT_QUOTES, 'UTF-8') ?>">Beranda</a>
-      <a href="#info">Information</a>
+      <a href="#info">Informasi</a>
       <a href="<?= htmlspecialchars($baseUrl . '/auth/login.php', ENT_QUOTES, 'UTF-8') ?>">Login</a>
     </div>
     <div>
@@ -47,6 +46,10 @@ foreach (array_merge($rawFooterScripts, $rawExtraScripts) as $script) {
 <?php endif; ?>
 <?php if ($closeMain): ?>
   </main>
+  <footer class="hf-app-footer">
+    &copy; 2026 Hydro Flow &mdash; Aplikasi Pengelolaan Depot Air
+  </footer>
+</div>
 <?php endif; ?>
 <?php foreach ($validScripts as $script): ?>
 <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>"></script>

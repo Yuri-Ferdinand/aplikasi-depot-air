@@ -48,30 +48,51 @@ $pageTitle = 'Login';
 $layout = 'auth';
 include __DIR__ . '/../layouts/header.php';
 ?>
-<div class="split">
-  <div class="water" aria-hidden="true"></div>
-  <main class="side-form">
-    <form id="formLogin" class="lf" method="post">
+<div class="hf-login-split">
+  <section class="hf-login-visual">
+    <a class="hf-landing-brand" href="<?= e(APP_BASE_URL . '/landing.php') ?>">
+      <span class="hf-brand-icon" aria-hidden="true"><i class="bi bi-droplet-fill"></i></span>
+      <span>Hydro Flow</span>
+    </a>
+    <div>
+      <h2>Kelola pesanan galon &amp; gas lebih praktis.</h2>
+      <p>Satu aplikasi terpadu untuk pelanggan, pemilik depot, dan admin dalam memantau pengiriman air isi ulang.</p>
+    </div>
+    <small class="opacity-75">&copy; 2026 Hydro Flow</small>
+  </section>
+
+  <main class="hf-login-panel">
+    <form id="formLogin" class="hf-login-box" method="post">
       <?= csrf_field() ?>
-      <h1>Login Form</h1>
-      <p class="sub">Masuk ke halaman dashboard</p>
+      <h1>Masuk ke Akun</h1>
+      <p class="hf-login-sub">Masukkan email dan password Anda untuk membuka dashboard.</p>
 
       <?php if ($error !== ''): ?>
-      <p class="auth-error" role="alert"><?= e($error) ?></p>
+      <div class="hf-alert is-danger" role="alert">
+        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+        <span><?= e($error) ?></span>
+      </div>
       <?php endif; ?>
 
-      <label for="username">Email</label>
-      <input id="username" name="email" type="email" required autocomplete="username" value="<?= e($_POST['email'] ?? '') ?>">
+      <div class="hf-field">
+        <label class="hf-label" for="username">Email</label>
+        <input class="hf-input" id="username" name="email" type="email" required autocomplete="username" placeholder="nama@contoh.com" value="<?= e($_POST['email'] ?? '') ?>">
+      </div>
 
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <div class="hf-field">
+        <label class="hf-label" for="password">Password</label>
+        <div class="hf-pw-wrap">
+          <input class="hf-input" id="password" name="password" type="password" required autocomplete="current-password" placeholder="Masukkan password">
+          <button type="button" class="hf-pw-toggle" data-show="password">Tampilkan</button>
+        </div>
+      </div>
 
-      <button type="submit" class="btn">Login</button>
+      <button type="submit" class="hf-btn hf-btn-primary hf-btn-block mt-3">Login</button>
 
-      <p class="c">Belum punya akun? <a href="<?= e(APP_BASE_URL . '/auth/daftar.php') ?>">Daftar Akun</a></p>
-      <p class="c"><a href="<?= e(APP_BASE_URL . '/auth/register-depot.php') ?>">Daftar sebagai pemilik depot</a></p>
-      <hr>
-      <p class="c small">©Aplikasi Pengelolaan Depot Air - 2026</p>
+      <div class="hf-login-links">
+        <span>Belum punya akun? <a href="<?= e(APP_BASE_URL . '/auth/daftar.php') ?>">Daftar sebagai Pelanggan</a></span>
+        <span>Ingin mendaftarkan usaha? <a href="<?= e(APP_BASE_URL . '/auth/register-depot.php') ?>">Daftar sebagai Pemilik Depot</a></span>
+      </div>
     </form>
   </main>
 </div>

@@ -6,7 +6,6 @@ require_once __DIR__ . '/_bootstrap.php';
 $admin = admin_require_page($conn);
 $flash = admin_flash_get();
 
-// Filter, pencarian, dan pagination server-side
 $search = trim((string) ($_GET['q'] ?? ''));
 $allowedFilters = ['semua', 'disetujui', 'menunggu', 'ditolak', 'buka', 'tutup', 'tidak_aktif', 'baru'];
 $filter = (string) ($_GET['status'] ?? 'semua');
@@ -16,7 +15,6 @@ if (!in_array($filter, $allowedFilters, true)) {
 $requestedPage = max(1, (int) ($_GET['page'] ?? 1));
 $perPage = 10;
 
-// Ringkasan statistik depot & pesanan hari ini
 $depotStatRes = mysqli_query(
     $conn,
     'SELECT
@@ -36,12 +34,14 @@ $depotStatRes = mysqli_query(
 $depotStats = mysqli_fetch_assoc($depotStatRes) ?: [];
 mysqli_free_result($depotStatRes);
 
-$orderTodayRes = mysqli_query(
-    $conn,
-    'SELECT COUNT(*) AS total FROM pesanan WHERE DATE(created_at) = CURDATE()'
-);
-$ordersToday = (int) (mysqli_fetch_assoc($orderTodayRes)['total'] ?? 0);
-mysqli_free_result($orderTodayRes);
+$ordersToday = 0;
+try {
+    $orderTodayRes = mysqli_query($conn, 'SELECT COUNT(*) AS total FROM pesanan WHERE DATE(created_at) = CURDATE()');
+    $ordersToday = (int) (mysqli_fetch_assoc($orderTodayRes)['total'] ?? 0);
+    mysqli_free_result($orderTodayRes);
+} catch (mysqli_sql_exception $e) {
+    $ordersToday = 0;
+}
 
 $stats = [
     'total_all' => (int) ($depotStats['total_all'] ?? 0),
@@ -56,7 +56,6 @@ $stats = [
     'orders_today' => $ordersToday,
 ];
 
-// Bangun WHERE clause
 $where = [];
 $params = [];
 $types = '';
@@ -96,7 +95,6 @@ mysqli_stmt_close($cStmt);
 
 $pagination = admin_pagination($totalFiltered, $requestedPage, $perPage);
 
-// Ambil seluruh depot sesuai filter beserta owner, verifikator, koordinat, dan dua status terpisah
 $listSql = 'SELECT d.id, d.owner_id, d.nama_depot, d.deskripsi, d.alamat,
                    d.latitude, d.longitude, d.no_telepon, d.jam_operasional, d.foto_usaha,
                    d.status_verifikasi, d.alasan_penolakan, d.verified_at,
@@ -124,7 +122,6 @@ while ($row = mysqli_fetch_assoc($lRes)) {
 }
 mysqli_stmt_close($lStmt);
 
-// Ambil produk seluruh depot pada halaman aktif dalam 1 query batch
 $productsByDepot = [];
 if ($depotIds !== []) {
     $placeholders = implode(',', array_fill(0, count($depotIds), '?'));
@@ -150,6 +147,8 @@ if ($depotIds !== []) {
 
 $verifLabels = admin_depot_verification_labels();
 $opLabels = admin_depot_operational_labels();
+$verifBadgeMap = ['menunggu' => 'is-warning', 'disetujui' => 'is-success', 'ditolak' => 'is-danger'];
+$opBadgeMap = ['buka' => 'is-success', 'tutup' => 'is-warning', 'tidak_aktif' => 'is-danger'];
 
 $buildChipUrl = static function (string $targetFilter) use ($search): string {
     $query = ['status' => $targetFilter];
@@ -161,7 +160,7 @@ $buildChipUrl = static function (string $targetFilter) use ($search): string {
 
 $currentReturnUrl = 'depot_checked.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : '');
 
-$pageTitle = 'Pemeriksaan Depot';
+$pageTitle = 'Depot Terverifikasi';
 $layout = 'admin';
 $activeMenu = 'depot-terverifikasi';
 $inlineScript = <<<'JS'
@@ -199,9 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const img = document.createElement('img');
         img.src = data.foto_url;
         img.alt = `Foto ${data.nama || 'depot'}`;
-        img.className = 'img-fluid rounded';
-        img.style.maxHeight = '240px';
-        img.style.objectFit = 'cover';
         photoWrap.appendChild(img);
       } else {
         const icon = document.createElement('i');
@@ -244,65 +240,70 @@ include __DIR__ . '/../layouts/header.php';
 
 <?= admin_render_flash($flash) ?>
 
-<section class="admin-banner">
-  <h1>Pemeriksaan Depot Terdaftar</h1>
-  <p>Status verifikasi admin dan status operasional buka/tutup depot dikelola secara terpisah.</p>
+<section class="hf-banner">
+  <div>
+    <span class="hf-banner-eyebrow">Panel Administrasi</span>
+    <h1>Depot Terverifikasi</h1>
+    <p>Status verifikasi admin dan status operasional buka/tutup depot dikelola secara terpisah.</p>
+  </div>
 </section>
 
-<section class="admin-stat-grid" aria-label="Ringkasan depot">
-  <article class="admin-stat">
-    <span class="admin-stat-icon"><i class="bi bi-shop"></i></span>
-    <div><span class="admin-stat-label">Depot Disetujui</span><strong class="admin-stat-value"><?= $stats['disetujui'] ?></strong></div>
+<section class="hf-stat-grid cols-4" aria-label="Ringkasan depot">
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Depot Disetujui</span><strong class="hf-stat-value"><?= $stats['disetujui'] ?></strong></div>
   </article>
-  <article class="admin-stat">
-    <span class="admin-stat-icon success"><i class="bi bi-check-circle"></i></span>
-    <div><span class="admin-stat-label">Disetujui &amp; Buka</span><strong class="admin-stat-value"><?= $stats['beroperasi'] ?></strong></div>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon is-success" aria-hidden="true"><i class="bi bi-check-circle"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Disetujui &amp; Buka</span><strong class="hf-stat-value"><?= $stats['beroperasi'] ?></strong></div>
   </article>
-  <article class="admin-stat">
-    <span class="admin-stat-icon warning"><i class="bi bi-calendar-check"></i></span>
-    <div><span class="admin-stat-label">Disetujui Bulan Ini</span><strong class="admin-stat-value"><?= $stats['disetujui_bulan_ini'] ?></strong></div>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon is-warning" aria-hidden="true"><i class="bi bi-calendar-check"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Disetujui Bulan Ini</span><strong class="hf-stat-value"><?= $stats['disetujui_bulan_ini'] ?></strong></div>
   </article>
-  <article class="admin-stat">
-    <span class="admin-stat-icon danger"><i class="bi bi-box-seam"></i></span>
-    <div><span class="admin-stat-label">Pesanan Hari Ini</span><strong class="admin-stat-value"><?= $stats['orders_today'] ?></strong></div>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon is-info" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+    <div class="hf-stat-meta"><span class="hf-stat-label">Pesanan Hari Ini</span><strong class="hf-stat-value"><?= $stats['orders_today'] ?></strong></div>
   </article>
 </section>
 
-<section class="admin-card">
-  <div class="admin-card-header">
+<section class="hf-card">
+  <div class="hf-card-header">
     <div>
       <h2>Daftar Seluruh Depot</h2>
       <p>Mengubah status operasional tidak pernah mengubah status verifikasi admin.</p>
     </div>
-    <span class="admin-count">
+    <span class="text-muted small fw-semibold">
       Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> depot
     </span>
   </div>
 
-  <form class="admin-toolbar" method="get" action="depot_checked.php">
+  <form class="hf-toolbar" method="get" action="depot_checked.php">
     <input type="hidden" name="status" value="<?= admin_e($filter) ?>">
-    <label class="admin-search">
-      <span class="visually-hidden">Cari depot</span>
-      <input class="form-control" name="q" type="search" value="<?= admin_e($search) ?>" placeholder="Cari nama depot, pemilik, email, atau alamat..." autocomplete="off">
-    </label>
-    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Cari</button>
-    <?php if ($search !== '' || $filter !== 'semua'): ?>
-    <a class="btn btn-outline-secondary" href="depot_checked.php">Reset</a>
-    <?php endif; ?>
+    <div class="hf-search-wrap">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input class="hf-input" name="q" type="search" value="<?= admin_e($search) ?>" placeholder="Cari nama depot, pemilik, email, atau alamat..." autocomplete="off" aria-label="Cari depot">
+    </div>
+    <div class="d-flex gap-2">
+      <button class="hf-btn hf-btn-primary hf-btn-sm" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Cari</button>
+      <?php if ($search !== '' || $filter !== 'semua'): ?>
+      <a class="hf-btn hf-btn-outline hf-btn-sm" href="depot_checked.php">Reset</a>
+      <?php endif; ?>
+    </div>
   </form>
 
-  <div class="admin-filter-chips" aria-label="Filter depot">
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('semua')) ?>">Semua <span><?= $stats['total_all'] ?></span></a>
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'disetujui' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('disetujui')) ?>">Disetujui <span><?= $stats['disetujui'] ?></span></a>
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'menunggu' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('menunggu')) ?>">Menunggu <span><?= $stats['menunggu'] ?></span></a>
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'ditolak' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('ditolak')) ?>">Ditolak <span><?= $stats['ditolak'] ?></span></a>
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'buka' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('buka')) ?>">Buka <span><?= $stats['buka'] ?></span></a>
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'tutup' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('tutup')) ?>">Tutup <span><?= $stats['tutup'] ?></span></a>
-    <a class="admin-filter-chip text-decoration-none <?= $filter === 'tidak_aktif' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('tidak_aktif')) ?>">Tidak Aktif <span><?= $stats['tidak_aktif'] ?></span></a>
+  <div class="hf-filter-chips" aria-label="Filter depot">
+    <a class="hf-chip <?= $filter === 'semua' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('semua')) ?>">Semua <span class="hf-chip-count"><?= $stats['total_all'] ?></span></a>
+    <a class="hf-chip <?= $filter === 'disetujui' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('disetujui')) ?>">Disetujui <span class="hf-chip-count"><?= $stats['disetujui'] ?></span></a>
+    <a class="hf-chip <?= $filter === 'menunggu' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('menunggu')) ?>">Menunggu <span class="hf-chip-count"><?= $stats['menunggu'] ?></span></a>
+    <a class="hf-chip <?= $filter === 'ditolak' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('ditolak')) ?>">Ditolak <span class="hf-chip-count"><?= $stats['ditolak'] ?></span></a>
+    <a class="hf-chip <?= $filter === 'buka' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('buka')) ?>">Buka <span class="hf-chip-count"><?= $stats['buka'] ?></span></a>
+    <a class="hf-chip <?= $filter === 'tutup' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('tutup')) ?>">Tutup <span class="hf-chip-count"><?= $stats['tutup'] ?></span></a>
+    <a class="hf-chip <?= $filter === 'tidak_aktif' ? 'active' : '' ?>" href="<?= admin_e($buildChipUrl('tidak_aktif')) ?>">Tidak Aktif <span class="hf-chip-count"><?= $stats['tidak_aktif'] ?></span></a>
   </div>
 
   <div class="table-responsive">
-    <table class="table admin-table mb-0">
+    <table class="hf-table">
       <thead>
         <tr>
           <th>Tgl Verifikasi</th>
@@ -317,7 +318,7 @@ include __DIR__ . '/../layouts/header.php';
       <tbody>
         <?php if ($depots === []): ?>
         <tr>
-          <td colspan="7" class="admin-empty">Tidak ada depot yang cocok.</td>
+          <td colspan="7" class="hf-empty">Tidak ada depot yang cocok.</td>
         </tr>
         <?php else: ?>
         <?php foreach ($depots as $depot): ?>
@@ -366,28 +367,28 @@ include __DIR__ . '/../layouts/header.php';
           <td><?= admin_e(!empty($depot['verified_at']) ? admin_format_date($depot['verified_at']) : '-') ?></td>
           <td>
             <strong><?= admin_e($depot['nama_depot']) ?></strong>
-            <div class="small text-muted"><?= admin_e($depot['alamat']) ?></div>
+            <span class="hf-cell-sub"><?= admin_e($depot['alamat']) ?></span>
           </td>
           <td>
             <?= admin_e($depot['pemilik_nama']) ?>
-            <div class="small text-muted"><?= admin_e($depot['pemilik_email']) ?></div>
+            <span class="hf-cell-sub"><?= admin_e($depot['pemilik_email']) ?></span>
           </td>
           <td>
-            <span class="admin-status <?= admin_e(admin_depot_verification_class($verifStatus)) ?>">
+            <span class="hf-badge <?= admin_e($verifBadgeMap[$verifStatus] ?? 'is-warning') ?>">
               <?= admin_e($verifLabels[$verifStatus] ?? $verifStatus) ?>
             </span>
           </td>
           <td>
-            <span class="admin-status <?= admin_e(admin_depot_operational_class($opStatus)) ?>">
+            <span class="hf-badge <?= admin_e($opBadgeMap[$opStatus] ?? 'is-muted') ?>">
               <?= admin_e($opLabels[$opStatus] ?? $opStatus) ?>
             </span>
           </td>
           <td>
             <div><?= admin_e($layananText) ?> <small class="text-muted">(<?= count($products) ?>)</small></div>
-            <small class="<?= $hasCoords ? 'text-muted' : 'text-warning' ?>"><?= admin_e($coordText) ?></small>
+            <span class="hf-cell-sub <?= $hasCoords ? '' : 'text-warning' ?>"><?= admin_e($coordText) ?></span>
           </td>
           <td>
-            <button class="btn btn-sm btn-outline-primary admin-action-button" type="button"
+            <button class="hf-btn hf-btn-outline-primary hf-btn-sm" type="button"
                     data-admin-depot-detail data-detail="<?= admin_e($detailJson) ?>">
               Detail
             </button>
@@ -399,23 +400,25 @@ include __DIR__ . '/../layouts/header.php';
     </table>
   </div>
 
-  <?= admin_render_pagination($pagination, ['q' => $search, 'status' => $filter]) ?>
+  <div class="mt-3">
+    <?= admin_render_pagination($pagination, ['q' => $search, 'status' => $filter]) ?>
+  </div>
 </section>
 
 <div class="modal fade" id="adminDepotDetailModal" tabindex="-1" aria-labelledby="adminDepotTitle" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title fs-5" id="adminDepotTitle">Detail Depot</h2>
+        <h2 class="modal-title fs-5 fw-bold" id="adminDepotTitle">Detail Depot</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body">
         <div class="row g-4">
           <div class="col-md-4">
-            <div class="admin-modal-photo" id="adminDepotPhotoWrap"><i class="bi bi-shop"></i></div>
+            <div class="hf-modal-photo" id="adminDepotPhotoWrap"><i class="bi bi-shop" aria-hidden="true"></i></div>
           </div>
           <div class="col-md-8">
-            <dl class="admin-detail-grid">
+            <dl class="hf-detail-grid">
               <dt>Nama depot</dt><dd id="adminDepotName"></dd>
               <dt>Pemilik</dt><dd id="adminDepotOwner"></dd>
               <dt>Alamat</dt><dd id="adminDepotAddress"></dd>
@@ -431,8 +434,8 @@ include __DIR__ . '/../layouts/header.php';
           </div>
         </div>
 
-        <h3 class="fs-6 mt-4 mb-2">Produk &amp; Harga</h3>
-        <ul class="admin-product-list" id="adminDepotProducts"></ul>
+        <h3 class="fs-6 fw-bold mt-4 mb-2">Produk &amp; Harga</h3>
+        <ul class="hf-product-list" id="adminDepotProducts"></ul>
 
         <hr class="my-4">
         <form method="post" action="api.php" class="row g-2 align-items-end">
@@ -441,7 +444,7 @@ include __DIR__ . '/../layouts/header.php';
           <input type="hidden" name="depot_id" id="adminOpDepotId" value="">
           <input type="hidden" name="return_to" value="<?= admin_e($currentReturnUrl) ?>">
           <div class="col-sm-8">
-            <label class="form-label fw-semibold mb-1" for="adminOpStatusSelect">Ubah Status Operasional (tidak mengubah verifikasi)</label>
+            <label class="hf-label mb-1" for="adminOpStatusSelect">Ubah Status Operasional (tidak mengubah verifikasi)</label>
             <select class="form-select" id="adminOpStatusSelect" name="status_operasional" required>
               <?php foreach ($opLabels as $val => $label): ?>
               <option value="<?= admin_e($val) ?>"><?= admin_e($label) ?></option>
@@ -449,7 +452,7 @@ include __DIR__ . '/../layouts/header.php';
             </select>
           </div>
           <div class="col-sm-4">
-            <button type="submit" class="btn btn-primary w-100">Simpan Operasional</button>
+            <button type="submit" class="hf-btn hf-btn-primary hf-btn-block">Simpan Operasional</button>
           </div>
         </form>
       </div>

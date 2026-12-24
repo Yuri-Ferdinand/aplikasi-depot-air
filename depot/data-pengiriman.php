@@ -17,12 +17,13 @@ $requestedPage = max(1, (int) ($_GET['page'] ?? 1));
 $perPage = 10;
 
 $status_list = [
-    ['label' => 'Baru', 'slug' => 'baru', 'color' => '#2563eb'],
-    ['label' => 'Diproses', 'slug' => 'diproses', 'color' => '#d97706'],
-    ['label' => 'Dalam Pengiriman', 'slug' => 'dalam-pengiriman', 'color' => '#db2777'],
-    ['label' => 'Selesai', 'slug' => 'selesai', 'color' => '#059669'],
-    ['label' => 'Dibatalkan', 'slug' => 'dibatalkan', 'color' => '#dc2626'],
+    ['label' => 'Baru',             'slug' => 'baru',             'badge' => 'is-primary'],
+    ['label' => 'Diproses',         'slug' => 'diproses',         'badge' => 'is-warning'],
+    ['label' => 'Dalam Pengiriman', 'slug' => 'dalam-pengiriman', 'badge' => 'is-indigo'],
+    ['label' => 'Selesai',          'slug' => 'selesai',          'badge' => 'is-success'],
+    ['label' => 'Dibatalkan',       'slug' => 'dibatalkan',       'badge' => 'is-danger'],
 ];
+$statusBadgeMap = array_column($status_list, 'badge', 'slug');
 
 $status_counts = [
     'Baru' => 0,
@@ -36,112 +37,121 @@ $pengiriman = [];
 $pagination = pagination_meta(0, 1, $perPage);
 
 if ($depotId > 0) {
-    // Hitung status keseluruhan depot ini
-    $stmt = mysqli_prepare(
-        $conn,
-        'SELECT
-            COUNT(*) AS total_all,
-            SUM(CASE WHEN status IN ("disiapkan", "baru", "diterima") THEN 1 ELSE 0 END) AS cnt_baru,
-            SUM(CASE WHEN status = "diproses" THEN 1 ELSE 0 END) AS cnt_diproses,
-            SUM(CASE WHEN status IN ("dalam_perjalanan", "dikirim") THEN 1 ELSE 0 END) AS cnt_kirim,
-            SUM(CASE WHEN status = "selesai" THEN 1 ELSE 0 END) AS cnt_selesai,
-            SUM(CASE WHEN status = "dibatalkan" THEN 1 ELSE 0 END) AS cnt_batal
-         FROM pesanan WHERE depot_id = ?'
-    );
-    mysqli_stmt_bind_param($stmt, 'i', $depotId);
-    mysqli_stmt_execute($stmt);
-    $cRow = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt)) ?: [];
-    mysqli_stmt_close($stmt);
+    try {
+        $stmt = mysqli_prepare(
+            $conn,
+            'SELECT
+                COUNT(*) AS total_all,
+                SUM(CASE WHEN status IN ("disiapkan", "baru", "diterima") THEN 1 ELSE 0 END) AS cnt_baru,
+                SUM(CASE WHEN status = "diproses" THEN 1 ELSE 0 END) AS cnt_diproses,
+                SUM(CASE WHEN status IN ("dalam_perjalanan", "dikirim") THEN 1 ELSE 0 END) AS cnt_kirim,
+                SUM(CASE WHEN status = "selesai" THEN 1 ELSE 0 END) AS cnt_selesai,
+                SUM(CASE WHEN status = "dibatalkan" THEN 1 ELSE 0 END) AS cnt_batal
+             FROM pesanan WHERE depot_id = ?'
+        );
+        mysqli_stmt_bind_param($stmt, 'i', $depotId);
+        mysqli_stmt_execute($stmt);
+        $cRow = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt)) ?: [];
+        mysqli_stmt_close($stmt);
 
-    $total_pengiriman = (int) ($cRow['total_all'] ?? 0);
-    $status_counts = [
-        'Baru' => (int) ($cRow['cnt_baru'] ?? 0),
-        'Diproses' => (int) ($cRow['cnt_diproses'] ?? 0),
-        'Dalam Pengiriman' => (int) ($cRow['cnt_kirim'] ?? 0),
-        'Selesai' => (int) ($cRow['cnt_selesai'] ?? 0),
-        'Dibatalkan' => (int) ($cRow['cnt_batal'] ?? 0),
-    ];
-
-    // Bangun WHERE clause
-    $where = ['p.depot_id = ?'];
-    $params = [$depotId];
-    $types = 'i';
-
-    if ($statusFilter === 'baru') {
-        $where[] = 'p.status IN ("disiapkan", "baru", "diterima")';
-    } elseif ($statusFilter === 'diproses') {
-        $where[] = 'p.status = "diproses"';
-    } elseif ($statusFilter === 'dalam-pengiriman') {
-        $where[] = 'p.status IN ("dalam_perjalanan", "dikirim")';
-    } elseif ($statusFilter === 'selesai') {
-        $where[] = 'p.status = "selesai"';
-    } elseif ($statusFilter === 'dibatalkan') {
-        $where[] = 'p.status = "dibatalkan"';
-    }
-
-    if ($search !== '') {
-        $like = '%' . $search . '%';
-        $where[] = '(p.kode_pesanan LIKE ? OR p.nama_penerima LIKE ? OR u.nama LIKE ? OR p.alamat_pengiriman LIKE ?)';
-        array_push($params, $like, $like, $like, $like);
-        $types .= 'ssss';
-    }
-
-    $whereSql = 'WHERE ' . implode(' AND ', $where);
-
-    $cStmt = mysqli_prepare(
-        $conn,
-        'SELECT COUNT(*) AS total FROM pesanan p LEFT JOIN users u ON u.id = p.pelanggan_id ' . $whereSql
-    );
-    mysqli_stmt_bind_param($cStmt, $types, ...$params);
-    mysqli_stmt_execute($cStmt);
-    $totalFiltered = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($cStmt))['total'] ?? 0);
-    mysqli_stmt_close($cStmt);
-
-    $pagination = pagination_meta($totalFiltered, $requestedPage, $perPage);
-
-    $lSql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
-                    p.total, p.kurir, p.status, p.created_at,
-                    u.nama AS pelanggan_nama
-             FROM pesanan p
-             LEFT JOIN users u ON u.id = p.pelanggan_id
-             ' . $whereSql . '
-             ORDER BY p.created_at DESC, p.id DESC
-             LIMIT ? OFFSET ?';
-    $lStmt = mysqli_prepare($conn, $lSql);
-    $listTypes = $types . 'ii';
-    $listParams = array_merge($params, [$pagination['per_page'], $pagination['offset']]);
-    mysqli_stmt_bind_param($lStmt, $listTypes, ...$listParams);
-    mysqli_stmt_execute($lStmt);
-    $lRes = mysqli_stmt_get_result($lStmt);
-    $rows = [];
-    $orderIds = [];
-    while ($r = mysqli_fetch_assoc($lRes)) {
-        $rows[] = $r;
-        $orderIds[] = (int) $r['id'];
-    }
-    mysqli_stmt_close($lStmt);
-
-    $itemsMap = depot_items_by_order($conn, $orderIds);
-    foreach ($rows as $r) {
-        $pid = (int) $r['id'];
-        $view = depot_status_view((string) $r['status']);
-        $pengiriman[] = [
-            'db_id' => $pid,
-            'id' => depot_order_code($r),
-            'pelanggan' => (string) ($r['pelanggan_nama'] ?: $r['nama_penerima']),
-            'alamat' => (string) $r['alamat_pengiriman'],
-            'item' => $itemsMap[$pid]['text'] ?? '-',
-            'total' => (int) $r['total'],
-            'kurir' => (string) ($r['kurir'] ?: '-'),
-            'status_db' => (string) $r['status'],
-            'status' => $view['label'],
-            'slug' => $view['slug'],
+        $total_pengiriman = (int) ($cRow['total_all'] ?? 0);
+        $status_counts = [
+            'Baru' => (int) ($cRow['cnt_baru'] ?? 0),
+            'Diproses' => (int) ($cRow['cnt_diproses'] ?? 0),
+            'Dalam Pengiriman' => (int) ($cRow['cnt_kirim'] ?? 0),
+            'Selesai' => (int) ($cRow['cnt_selesai'] ?? 0),
+            'Dibatalkan' => (int) ($cRow['cnt_batal'] ?? 0),
         ];
+
+        $where = ['p.depot_id = ?'];
+        $params = [$depotId];
+        $types = 'i';
+
+        if ($statusFilter === 'baru') {
+            $where[] = 'p.status IN ("disiapkan", "baru", "diterima")';
+        } elseif ($statusFilter === 'diproses') {
+            $where[] = 'p.status = "diproses"';
+        } elseif ($statusFilter === 'dalam-pengiriman') {
+            $where[] = 'p.status IN ("dalam_perjalanan", "dikirim")';
+        } elseif ($statusFilter === 'selesai') {
+            $where[] = 'p.status = "selesai"';
+        } elseif ($statusFilter === 'dibatalkan') {
+            $where[] = 'p.status = "dibatalkan"';
+        }
+
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $where[] = '(p.kode_pesanan LIKE ? OR p.nama_penerima LIKE ? OR u.nama LIKE ? OR p.alamat_pengiriman LIKE ?)';
+            array_push($params, $like, $like, $like, $like);
+            $types .= 'ssss';
+        }
+
+        $whereSql = 'WHERE ' . implode(' AND ', $where);
+
+        $cStmt = mysqli_prepare(
+            $conn,
+            'SELECT COUNT(*) AS total FROM pesanan p LEFT JOIN users u ON u.id = p.pelanggan_id ' . $whereSql
+        );
+        mysqli_stmt_bind_param($cStmt, $types, ...$params);
+        mysqli_stmt_execute($cStmt);
+        $totalFiltered = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($cStmt))['total'] ?? 0);
+        mysqli_stmt_close($cStmt);
+
+        $pagination = pagination_meta($totalFiltered, $requestedPage, $perPage);
+
+        $lSql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
+                        p.total, p.kurir, p.status, p.created_at,
+                        u.nama AS pelanggan_nama
+                 FROM pesanan p
+                 LEFT JOIN users u ON u.id = p.pelanggan_id
+                 ' . $whereSql . '
+                 ORDER BY p.created_at DESC, p.id DESC
+                 LIMIT ? OFFSET ?';
+        $lStmt = mysqli_prepare($conn, $lSql);
+        $listTypes = $types . 'ii';
+        $listParams = array_merge($params, [$pagination['per_page'], $pagination['offset']]);
+        mysqli_stmt_bind_param($lStmt, $listTypes, ...$listParams);
+        mysqli_stmt_execute($lStmt);
+        $lRes = mysqli_stmt_get_result($lStmt);
+        $rows = [];
+        $orderIds = [];
+        while ($r = mysqli_fetch_assoc($lRes)) {
+            $rows[] = $r;
+            $orderIds[] = (int) $r['id'];
+        }
+        mysqli_stmt_close($lStmt);
+
+        $itemsMap = depot_items_by_order($conn, $orderIds);
+        foreach ($rows as $r) {
+            $pid = (int) $r['id'];
+            $view = depot_status_view((string) $r['status']);
+            $pengiriman[] = [
+                'db_id' => $pid,
+                'id' => depot_order_code($r),
+                'pelanggan' => (string) ($r['pelanggan_nama'] ?: $r['nama_penerima']),
+                'alamat' => (string) $r['alamat_pengiriman'],
+                'item' => $itemsMap[$pid]['text'] ?? '-',
+                'total' => (int) $r['total'],
+                'kurir' => (string) ($r['kurir'] ?: '-'),
+                'status_db' => (string) $r['status'],
+                'status' => $view['label'],
+                'slug' => $view['slug'],
+            ];
+        }
+    } catch (mysqli_sql_exception $e) {
+        error_log('[depot/data-pengiriman] ' . $e->getMessage());
     }
 }
 
 $transitions = order_allowed_transitions();
 $statusChoices = depot_status_choices();
+$choiceDotMap = [
+    'diterima' => 'is-info',
+    'diproses' => 'is-warning',
+    'dalam_perjalanan' => 'is-indigo',
+    'selesai' => 'is-success',
+    'dibatalkan' => 'is-danger',
+];
 $csrfToken = csrf_token();
 
 $buildUrl = static function (array $overrides) use ($search, $statusFilter): string {
@@ -153,176 +163,164 @@ $buildUrl = static function (array $overrides) use ($search, $statusFilter): str
 $pageTitle = 'Data Pengiriman';
 $layout = 'depot';
 $activeMenu = 'pengiriman';
-$pageCss = 'data-pengiriman.css';
 include __DIR__ . '/../layouts/header.php';
 ?>
 
-  <?= depot_status_notice($depot) ?>
+<?= depot_status_notice($depot) ?>
 
-  <!-- Banner -->
-  <section class="banner-pengiriman mb-4">
+<section class="hf-banner">
+  <div>
+    <span class="hf-banner-eyebrow">Operasional Depot</span>
     <h1>Data Pengiriman</h1>
-  </section>
+    <p>Kelola status pengiriman pesanan pelanggan dari baru masuk hingga selesai diantar.</p>
+  </div>
+</section>
 
-  <div id="deliveryAlert" class="alert d-none" role="alert"></div>
+<div id="deliveryAlert" class="hf-alert is-info" role="alert" hidden></div>
 
-  <!-- Stat Cards -->
-  <div class="row g-3 mb-4">
-    <?php foreach ([
-      ['Baru',             'Pesanan Baru',     'baru',       'bi-inbox',        'perlu diterima'],
-      ['Diproses',         'Diproses',         'diproses',   'bi-gear',         'sedang dikerjakan'],
-      ['Dalam Pengiriman', 'Dalam Pengiriman', 'pengiriman', 'bi-truck',        'sedang dikirim'],
-      ['Selesai',          'Selesai',          'selesai',    'bi-check-circle', 'total selesai'],
-      ['Dibatalkan',       'Dibatalkan',       'dibatalkan', 'bi-x-circle',     'total dibatalkan'],
-    ] as [$key, $label, $cls, $icon, $sub]): ?>
-    <div class="col-xl col-md-4 col-6">
-      <div class="card stat-card border-0 h-100">
-        <div class="card-body">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <div class="stat-icon <?= $cls ?>">
-              <i class="bi <?= $icon ?>"></i>
-            </div>
-            <span class="stat-label"><?= e($label) ?></span>
-          </div>
-          <h2 class="stat-value"><?= $status_counts[$key] ?></h2>
-          <span class="stat-sub"><?= e($sub) ?></span>
-        </div>
-      </div>
+<section class="hf-stat-grid cols-5" aria-label="Ringkasan status pengiriman">
+  <?php foreach ([
+    ['Baru',             'Pesanan Baru',     '',           'bi-inbox',        'Perlu diterima'],
+    ['Diproses',         'Diproses',         'is-warning', 'bi-gear',         'Sedang dikerjakan'],
+    ['Dalam Pengiriman', 'Dalam Pengiriman', 'is-indigo',  'bi-truck',        'Sedang dikirim'],
+    ['Selesai',          'Selesai',          'is-success', 'bi-check-circle', 'Total selesai'],
+    ['Dibatalkan',       'Dibatalkan',       'is-danger',  'bi-x-circle',     'Total dibatalkan'],
+  ] as [$key, $label, $cls, $icon, $sub]): ?>
+  <article class="hf-stat-card">
+    <span class="hf-stat-icon <?= $cls ?>" aria-hidden="true"><i class="bi <?= $icon ?>"></i></span>
+    <div class="hf-stat-meta">
+      <span class="hf-stat-label"><?= e($label) ?></span>
+      <strong class="hf-stat-value"><?= $status_counts[$key] ?></strong>
+      <span class="hf-stat-sub"><?= e($sub) ?></span>
     </div>
+  </article>
+  <?php endforeach; ?>
+</section>
+
+<section class="hf-card">
+  <div class="hf-card-header">
+    <div>
+      <h2>Daftar Pengiriman</h2>
+      <p>Ubah status pengiriman langsung melalui tombol aksi di tiap baris.</p>
+    </div>
+    <form class="d-flex align-items-center gap-2 flex-wrap" method="get" action="data-pengiriman.php">
+      <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
+      <div class="hf-search-wrap">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" class="hf-input" name="q" value="<?= e($search) ?>" placeholder="Cari pesanan / nama pelanggan..." aria-label="Cari pesanan atau nama pelanggan">
+      </div>
+      <button class="hf-btn hf-btn-primary hf-btn-sm" type="submit">Cari</button>
+      <?php if ($search !== '' || $statusFilter !== 'semua'): ?>
+      <a class="hf-btn hf-btn-outline hf-btn-sm" href="data-pengiriman.php">Reset</a>
+      <?php endif; ?>
+    </form>
+  </div>
+
+  <div class="hf-filter-chips" aria-label="Filter status pengiriman">
+    <a class="hf-chip <?= $statusFilter === 'semua' ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => 'semua', 'page' => 1])) ?>">
+      Semua <span class="hf-chip-count"><?= $total_pengiriman ?></span>
+    </a>
+    <?php foreach ($status_list as $status): ?>
+    <a class="hf-chip <?= $statusFilter === $status['slug'] ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => $status['slug'], 'page' => 1])) ?>">
+      <span class="hf-dot-sm <?= e($status['badge']) ?>" aria-hidden="true"></span>
+      <?= e($status['label']) ?>
+      <span class="hf-chip-count"><?= $status_counts[$status['label']] ?></span>
+    </a>
     <?php endforeach; ?>
   </div>
 
-  <!-- Data Pengiriman Table Card -->
-  <div class="card border-0 shadow-sm">
-    <div class="card-body">
-
-      <!-- Title & Search Row -->
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h5 class="fw-bold mb-0">Data Pengiriman</h5>
-        <form class="d-flex align-items-center gap-2" method="get" action="data-pengiriman.php">
-          <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
-          <div class="search-box">
-            <i class="bi bi-search"></i>
-            <input type="search" class="form-control" name="q" value="<?= e($search) ?>" placeholder="Cari pesanan / nama pelanggan">
-          </div>
-          <button class="btn btn-sm btn-primary" type="submit">Cari</button>
-          <?php if ($search !== '' || $statusFilter !== 'semua'): ?>
-          <a class="btn btn-sm btn-outline-secondary" href="data-pengiriman.php">Reset</a>
-          <?php endif; ?>
-        </form>
-      </div>
-
-      <!-- Filter Tabs -->
-      <div class="filter-tabs mb-3">
-        <a class="filter-tab text-decoration-none <?= $statusFilter === 'semua' ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => 'semua', 'page' => 1])) ?>">
-          Semua <span class="badge-count"><?= $total_pengiriman ?></span>
-        </a>
-        <?php foreach ($status_list as $status): ?>
-        <a class="filter-tab text-decoration-none <?= $statusFilter === $status['slug'] ? 'active' : '' ?>" href="<?= e($buildUrl(['status' => $status['slug'], 'page' => 1])) ?>">
-          <i class="bi bi-circle-fill" style="font-size:.45rem;color:<?= e($status['color']) ?>"></i> <?= e($status['label']) ?>
-          <span class="badge-count"><?= $status_counts[$status['label']] ?></span>
-        </a>
-        <?php endforeach; ?>
-      </div>
-
-      <!-- Table -->
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-2">
-          <thead>
-            <tr>
-              <th>ID Pesanan</th>
-              <th>Pelanggan</th>
-              <th>Alamat</th>
-              <th>Item</th>
-              <th>Total</th>
-              <th>Kurir</th>
-              <th>Status</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody">
-            <?php if ($pengiriman === []): ?>
-            <tr>
-              <td colspan="8" class="text-center text-muted py-4">Tidak ada data pengiriman yang cocok.</td>
-            </tr>
+  <div class="table-responsive">
+    <table class="hf-table">
+      <thead>
+        <tr>
+          <th>ID Pesanan</th>
+          <th>Pelanggan</th>
+          <th>Alamat</th>
+          <th>Item</th>
+          <th>Total</th>
+          <th>Kurir</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <?php if ($pengiriman === []): ?>
+        <tr>
+          <td colspan="8" class="hf-empty">Tidak ada data pengiriman yang cocok.</td>
+        </tr>
+        <?php else: ?>
+        <?php foreach ($pengiriman as $p): ?>
+        <?php $allowedNext = $transitions[$p['status_db']] ?? []; ?>
+        <tr data-status="<?= e($p['slug']) ?>" data-order-id="<?= (int) $p['db_id'] ?>">
+          <td><span class="text-primary fw-semibold"><?= e($p['id']) ?></span></td>
+          <td class="fw-semibold"><?= e($p['pelanggan']) ?></td>
+          <td class="text-muted hf-cell-address"><?= e($p['alamat']) ?></td>
+          <td><?= e($p['item']) ?></td>
+          <td class="fw-semibold text-nowrap"><?= e(format_rupiah($p['total'])) ?></td>
+          <td><?= e($p['kurir']) ?></td>
+          <td>
+            <span class="hf-badge <?= e($statusBadgeMap[$p['slug']] ?? 'is-primary') ?>">
+              <span class="hf-dot" aria-hidden="true"></span>
+              <?= e($p['status']) ?>
+            </span>
+          </td>
+          <td>
+            <?php if ($allowedNext === []): ?>
+            <span class="text-muted small">Status akhir</span>
             <?php else: ?>
-            <?php foreach ($pengiriman as $p): ?>
-            <?php $allowedNext = $transitions[$p['status_db']] ?? []; ?>
-            <tr data-status="<?= e($p['slug']) ?>" data-order-id="<?= (int) $p['db_id'] ?>">
-              <td><span class="text-primary fw-semibold"><?= e($p['id']) ?></span></td>
-              <td class="fw-medium"><?= e($p['pelanggan']) ?></td>
-              <td class="text-muted" style="max-width:200px"><?= e($p['alamat']) ?></td>
-              <td><?= e($p['item']) ?></td>
-              <td class="fw-medium"><?= e(format_rupiah($p['total'])) ?></td>
-              <td><?= e($p['kurir']) ?></td>
-              <td>
-                <span class="status-badge status-<?= e($p['slug']) ?>">
-                  <span class="dot"></span>
-                  <?= e($p['status']) ?>
-                </span>
-              </td>
-              <td>
-                <?php if ($allowedNext === []): ?>
-                <span class="text-muted small">Status akhir</span>
-                <?php else: ?>
-                <div class="dropdown">
-                  <button class="btn-ubah-status dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    Ubah status <i class="bi bi-chevron-down" style="font-size:.65rem"></i>
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end">
-                    <li class="dropdown-header text-muted small">Ubah status menjadi:</li>
-                    <?php foreach ($statusChoices as $stKey => $stMeta): ?>
-                      <?php if (in_array($stKey, $allowedNext, true)): ?>
-                      <li>
-                        <a class="dropdown-item d-flex align-items-center gap-2"
-                           href="#"
-                           data-order-id="<?= (int) $p['db_id'] ?>"
-                           data-new-status="<?= e($stKey) ?>"
-                           data-cur-kurir="<?= e($p['kurir'] === '-' ? '' : $p['kurir']) ?>"
-                           onclick="updateStatus(this, event)">
-                          <span class="dot-sm" style="background:<?= e($stMeta['color']) ?>"></span>
-                          <?= e($stMeta['label']) ?>
-                        </a>
-                      </li>
-                      <?php endif; ?>
-                    <?php endforeach; ?>
-                  </ul>
-                </div>
-                <?php endif; ?>
-              </td>
-            </tr>
-            <?php endforeach; ?>
+            <div class="dropdown">
+              <button class="hf-btn hf-btn-outline hf-btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Ubah status
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li class="dropdown-header text-muted small">Ubah status menjadi:</li>
+                <?php foreach ($statusChoices as $stKey => $stMeta): ?>
+                  <?php if (in_array($stKey, $allowedNext, true)): ?>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2"
+                       href="#"
+                       data-order-id="<?= (int) $p['db_id'] ?>"
+                       data-new-status="<?= e($stKey) ?>"
+                       data-cur-kurir="<?= e($p['kurir'] === '-' ? '' : $p['kurir']) ?>"
+                       onclick="updateStatus(this, event)">
+                      <span class="hf-dot-sm <?= e($choiceDotMap[$stKey] ?? 'is-primary') ?>" aria-hidden="true"></span>
+                      <span><?= e($stMeta['label']) ?></span>
+                    </a>
+                  </li>
+                  <?php endif; ?>
+                <?php endforeach; ?>
+              </ul>
+            </div>
             <?php endif; ?>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
-        <span class="pagination-info">
-          Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> pengiriman
-        </span>
-        <?php if ($pagination['total_pages'] > 1): ?>
-        <nav aria-label="Halaman data pengiriman">
-          <ul class="pagination pagination-sm mb-0">
-            <li class="page-item <?= $pagination['page'] <= 1 ? 'disabled' : '' ?>">
-              <a class="page-link" href="<?= e($buildUrl(['page' => max(1, $pagination['page'] - 1)])) ?>">&laquo;</a>
-            </li>
-            <?php for ($pg = 1; $pg <= $pagination['total_pages']; $pg++): ?>
-            <li class="page-item <?= $pg === $pagination['page'] ? 'active' : '' ?>">
-              <a class="page-link" href="<?= e($buildUrl(['page' => $pg])) ?>"><?= $pg ?></a>
-            </li>
-            <?php endfor; ?>
-            <li class="page-item <?= $pagination['page'] >= $pagination['total_pages'] ? 'disabled' : '' ?>">
-              <a class="page-link" href="<?= e($buildUrl(['page' => min($pagination['total_pages'], $pagination['page'] + 1)])) ?>">&raquo;</a>
-            </li>
-          </ul>
-        </nav>
+          </td>
+        </tr>
+        <?php endforeach; ?>
         <?php endif; ?>
-      </div>
-
-    </div>
+      </tbody>
+    </table>
   </div>
+
+  <div class="hf-pager">
+    <span>Menampilkan <?= $pagination['from'] ?>–<?= $pagination['to'] ?> dari <?= $pagination['total'] ?> pengiriman</span>
+    <?php if ($pagination['total_pages'] > 1): ?>
+    <nav aria-label="Halaman data pengiriman">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item <?= $pagination['page'] <= 1 ? 'disabled' : '' ?>">
+          <a class="page-link" href="<?= e($buildUrl(['page' => max(1, $pagination['page'] - 1)])) ?>">&laquo;</a>
+        </li>
+        <?php for ($pg = 1; $pg <= $pagination['total_pages']; $pg++): ?>
+        <li class="page-item <?= $pg === $pagination['page'] ? 'active' : '' ?>">
+          <a class="page-link" href="<?= e($buildUrl(['page' => $pg])) ?>"><?= $pg ?></a>
+        </li>
+        <?php endfor; ?>
+        <li class="page-item <?= $pagination['page'] >= $pagination['total_pages'] ? 'disabled' : '' ?>">
+          <a class="page-link" href="<?= e($buildUrl(['page' => min($pagination['total_pages'], $pagination['page'] + 1)])) ?>">&raquo;</a>
+        </li>
+      </ul>
+    </nav>
+    <?php endif; ?>
+  </div>
+</section>
 
 <?php
 $csrfJson = json_encode($csrfToken);
@@ -332,8 +330,9 @@ const alertBox = document.getElementById('deliveryAlert');
 
 function showDeliveryAlert(type, message) {
   if (!alertBox) return;
-  alertBox.className = 'alert alert-' + type;
+  alertBox.className = 'hf-alert is-' + type;
   alertBox.textContent = message;
+  alertBox.hidden = false;
 }
 
 async function updateStatus(statusLink, event) {

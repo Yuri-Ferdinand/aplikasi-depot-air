@@ -50,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
 
             mysqli_begin_transaction($conn);
             try {
-                // Pertahankan status_verifikasi yang sudah ada — jangan pernah diubah di sini!
                 $stmt = mysqli_prepare(
                     $conn,
                     'UPDATE depots
@@ -77,7 +76,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                 mysqli_stmt_close($stmt);
                 mysqli_commit($conn);
 
-                // Refresh depot record
                 $depot['nama_depot'] = $namaDepot;
                 $depot['deskripsi'] = $deskripsi;
                 $depot['alamat'] = $alamat;
@@ -105,9 +103,9 @@ if ($depot !== null && preg_match('/^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/', (stri
 }
 
 $verifBadge = match ($depot['status_verifikasi'] ?? '') {
-    'disetujui' => ['class' => 'profile-status', 'icon' => 'bi-check-circle-fill', 'text' => 'Terverifikasi'],
-    'ditolak' => ['class' => 'profile-status text-danger', 'icon' => 'bi-x-circle-fill', 'text' => 'Ditolak'],
-    default => ['class' => 'profile-status text-warning', 'icon' => 'bi-hourglass-split', 'text' => 'Menunggu Verifikasi'],
+    'disetujui' => ['class' => 'is-success', 'icon' => 'bi-check-circle-fill', 'text' => 'Terverifikasi'],
+    'ditolak' => ['class' => 'is-danger', 'icon' => 'bi-x-circle-fill', 'text' => 'Ditolak'],
+    default => ['class' => 'is-warning', 'icon' => 'bi-hourglass-split', 'text' => 'Menunggu Verifikasi'],
 };
 
 $pageTitle = 'Edit Profil Depot';
@@ -118,80 +116,86 @@ include __DIR__ . '/../layouts/header.php';
 
 <?= depot_status_notice($depot) ?>
 
-<section class="banner-depot profile-banner mb-4">
+<section class="hf-banner">
   <div>
-    <span class="profile-eyebrow">Pengaturan akun</span>
+    <span class="hf-banner-eyebrow">Pengaturan akun</span>
     <h1>Edit Profil Depot</h1>
-    <p class="mb-0">Kelola informasi depot, kontak, jam operasional, dan media usaha.</p>
+    <p>Kelola informasi depot, kontak, jam operasional, dan media usaha Anda.</p>
   </div>
 </section>
 
 <?php if ($depot !== null): ?>
-<div class="profile-layout">
-  <section class="card border-0 shadow-sm profile-card">
+<div class="hf-profile-grid">
+  <section class="hf-card">
     <?php if ($error !== ''): ?>
-    <div class="alert alert-danger" role="alert"><?= e($error) ?></div>
+    <div class="hf-alert is-danger" role="alert">
+      <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+      <span><?= e($error) ?></span>
+    </div>
     <?php endif; ?>
     <?php if ($success !== ''): ?>
-    <div class="alert alert-success" role="status"><?= e($success) ?></div>
+    <div class="hf-alert is-success" role="status">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span><?= e($success) ?></span>
+    </div>
     <?php endif; ?>
 
     <form method="post" action="profil.php" enctype="multipart/form-data">
       <?= csrf_field() ?>
-      <div class="profile-section">
-        <div class="profile-section-heading">
-          <span class="profile-section-icon"><i class="bi bi-shop"></i></span>
+      <div class="hf-profile-section">
+        <div class="hf-profile-section-head">
+          <span class="hf-profile-section-icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
           <div>
             <h2>Informasi Depot</h2>
             <p>Nama dan deskripsi yang ditampilkan kepada pelanggan.</p>
           </div>
         </div>
 
-        <div class="mb-3">
-          <label for="nama_depot" class="form-label">Nama depot</label>
-          <input type="text" id="nama_depot" name="nama_depot" class="form-control" value="<?= e($depot['nama_depot']) ?>" maxlength="100" required>
+        <div class="hf-field">
+          <label for="nama_depot" class="hf-label">Nama depot</label>
+          <input type="text" id="nama_depot" name="nama_depot" class="hf-input" value="<?= e($depot['nama_depot']) ?>" maxlength="100" required>
         </div>
 
-        <div class="mb-0">
-          <label for="deskripsi" class="form-label">Deskripsi</label>
-          <textarea id="deskripsi" name="deskripsi" class="form-control" rows="3" maxlength="300"><?= e($depot['deskripsi'] ?? '') ?></textarea>
-          <div class="form-text">Maksimal 300 karakter.</div>
+        <div class="hf-field">
+          <label for="deskripsi" class="hf-label">Deskripsi</label>
+          <textarea id="deskripsi" name="deskripsi" class="hf-input" rows="3" maxlength="300"><?= e($depot['deskripsi'] ?? '') ?></textarea>
+          <span class="hf-field-help">Maksimal 300 karakter.</span>
         </div>
       </div>
 
-      <div class="profile-section">
-        <div class="profile-section-heading">
-          <span class="profile-section-icon"><i class="bi bi-geo-alt"></i></span>
+      <div class="hf-profile-section">
+        <div class="hf-profile-section-head">
+          <span class="hf-profile-section-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
           <div>
             <h2>Kontak &amp; Operasional</h2>
             <p>Alamat, nomor kontak, dan jam buka depot.</p>
           </div>
         </div>
 
-        <div class="mb-3">
-          <label for="alamat" class="form-label">Alamat lengkap</label>
-          <textarea id="alamat" name="alamat" class="form-control" rows="3" required><?= e($depot['alamat']) ?></textarea>
+        <div class="hf-field">
+          <label for="alamat" class="hf-label">Alamat lengkap</label>
+          <textarea id="alamat" name="alamat" class="hf-input" rows="3" required><?= e($depot['alamat']) ?></textarea>
         </div>
 
         <div class="row g-3 mb-3">
           <div class="col-md-6">
-            <label for="no_telepon" class="form-label">Nomor telepon depot</label>
-            <input type="tel" id="no_telepon" name="no_telepon" class="form-control" value="<?= e($depot['no_telepon']) ?>" pattern="[0-9]{10,15}" required>
+            <label for="no_telepon" class="hf-label">Nomor telepon depot</label>
+            <input type="tel" id="no_telepon" name="no_telepon" class="hf-input" value="<?= e($depot['no_telepon']) ?>" pattern="[0-9]{10,15}" required>
           </div>
           <div class="col-md-3">
-            <label for="jam_buka" class="form-label">Jam buka</label>
-            <input type="time" id="jam_buka" name="jam_buka" class="form-control" value="<?= e($jamBukaVal) ?>" required>
+            <label for="jam_buka" class="hf-label">Jam buka</label>
+            <input type="time" id="jam_buka" name="jam_buka" class="hf-input" value="<?= e($jamBukaVal) ?>" required>
           </div>
           <div class="col-md-3">
-            <label for="jam_tutup" class="form-label">Jam tutup</label>
-            <input type="time" id="jam_tutup" name="jam_tutup" class="form-control" value="<?= e($jamTutupVal) ?>" required>
+            <label for="jam_tutup" class="hf-label">Jam tutup</label>
+            <input type="time" id="jam_tutup" name="jam_tutup" class="hf-input" value="<?= e($jamTutupVal) ?>" required>
           </div>
         </div>
 
-        <div class="profile-switch">
+        <div class="hf-switch-box">
           <div>
-            <strong>Tutup sementara</strong>
-            <small>Nonaktifkan sementara saat depot tidak menerima pesanan.</small>
+            <strong class="d-block small">Tutup sementara</strong>
+            <small class="text-muted">Nonaktifkan sementara saat depot tidak menerima pesanan.</small>
           </div>
           <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" role="switch" id="tutup_sementara" name="tutup_sementara" <?= $depot['status_operasional'] === 'tutup' ? 'checked' : '' ?>>
@@ -200,9 +204,9 @@ include __DIR__ . '/../layouts/header.php';
         </div>
       </div>
 
-      <div class="profile-section">
-        <div class="profile-section-heading">
-          <span class="profile-section-icon"><i class="bi bi-images"></i></span>
+      <div class="hf-profile-section">
+        <div class="hf-profile-section-head">
+          <span class="hf-profile-section-icon" aria-hidden="true"><i class="bi bi-images"></i></span>
           <div>
             <h2>Foto &amp; QRIS</h2>
             <p>Unggah gambar baru untuk mengganti media yang sudah ada.</p>
@@ -211,44 +215,44 @@ include __DIR__ . '/../layouts/header.php';
 
         <div class="row g-3">
           <div class="col-md-6">
-            <label for="foto_usaha" class="form-label">Ganti foto usaha</label>
+            <label for="foto_usaha" class="hf-label">Ganti foto usaha</label>
             <input type="file" id="foto_usaha" name="foto_usaha" class="form-control" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
-            <div class="form-text">JPG atau PNG, maksimal 2 MB.</div>
+            <span class="hf-field-help">JPG atau PNG, maksimal 2 MB.</span>
             <?php if (!empty($depot['foto_usaha'])): ?>
             <div class="mt-2">
-              <img src="<?= e(APP_BASE_URL . '/' . ltrim($depot['foto_usaha'], '/')) ?>" alt="Foto usaha saat ini" class="img-thumbnail" style="max-height:110px;">
+              <img src="<?= e(APP_BASE_URL . '/' . ltrim($depot['foto_usaha'], '/')) ?>" alt="Foto usaha saat ini" class="img-thumbnail w-50">
             </div>
             <?php endif; ?>
           </div>
           <div class="col-md-6">
-            <label for="qris_image" class="form-label">Ganti gambar QRIS</label>
+            <label for="qris_image" class="hf-label">Ganti gambar QRIS</label>
             <input type="file" id="qris_image" name="qris_image" class="form-control" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
-            <div class="form-text">Kosongkan jika tidak ingin mengganti QRIS.</div>
+            <span class="hf-field-help">Kosongkan jika tidak ingin mengganti QRIS.</span>
             <?php if (!empty($depot['qris_image'])): ?>
             <div class="mt-2">
-              <img src="<?= e(APP_BASE_URL . '/' . ltrim($depot['qris_image'], '/')) ?>" alt="QRIS saat ini" class="img-thumbnail" style="max-height:110px;">
+              <img src="<?= e(APP_BASE_URL . '/' . ltrim($depot['qris_image'], '/')) ?>" alt="QRIS saat ini" class="img-thumbnail w-50">
             </div>
             <?php endif; ?>
           </div>
         </div>
       </div>
 
-      <div class="profile-actions">
-        <button type="reset" class="btn btn-outline-secondary">Batal</button>
-        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      <div class="hf-reg-actions">
+        <button type="reset" class="hf-btn hf-btn-outline">Batal</button>
+        <button type="submit" class="hf-btn hf-btn-primary">Simpan Perubahan</button>
       </div>
     </form>
   </section>
 
-  <aside class="card border-0 shadow-sm profile-card profile-sidebar">
-    <div class="profile-avatar" aria-hidden="true"><i class="bi bi-droplet-fill"></i></div>
-    <span class="profile-sidebar-label">Profil Depot</span>
-    <h2><?= e($depot['nama_depot']) ?></h2>
-    <p><?= e($depot['alamat']) ?></p>
-    <div class="<?= e($verifBadge['class']) ?>"><i class="bi <?= e($verifBadge['icon']) ?>"></i> <?= e($verifBadge['text']) ?></div>
-    <div class="profile-sidebar-note">
-      <i class="bi bi-info-circle"></i>
-      Perubahan profil tidak mengubah status verifikasi depot.
+  <aside class="hf-card hf-profile-aside">
+    <div class="hf-profile-avatar-lg" aria-hidden="true"><i class="bi bi-droplet-fill"></i></div>
+    <span class="hf-eyebrow">Profil Depot</span>
+    <h2 class="h5 fw-bold mb-1"><?= e($depot['nama_depot']) ?></h2>
+    <p class="text-muted small mb-3"><?= e($depot['alamat']) ?></p>
+    <span class="hf-badge <?= e($verifBadge['class']) ?> mb-3"><i class="bi <?= e($verifBadge['icon']) ?>" aria-hidden="true"></i> <?= e($verifBadge['text']) ?></span>
+    <div class="hf-alert is-info text-start mb-0 small">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      <span>Perubahan profil tidak mengubah status verifikasi depot.</span>
     </div>
   </aside>
 </div>
