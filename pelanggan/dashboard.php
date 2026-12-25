@@ -90,7 +90,8 @@ try {
     // 4. Pengingat galon utama
     $rStmt = mysqli_prepare(
         $conn,
-        'SELECT jenis, nama_item, jumlah, frekuensi_hari, mode, saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at
+        'SELECT jenis, nama_item, jumlah, frekuensi_hari, pemakaian_harian, sisa_stok, mode,
+        saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at
          FROM pengingat
          WHERE pelanggan_id = ? AND jenis = "galon"
          ORDER BY id ASC
@@ -143,6 +144,67 @@ $badgeMap = [
 $pageTitle = 'Dashboard';
 $activeMenu = 'dashboard';
 $layout = 'pelanggan';
+$r = $galonReminder ?? [];
+$modeVal = $r['mode'] ?? 'manual';
+$freqVal = (int) ($r['frekuensi_hari'] ?? 3);
+$timeVal = (string) ($r['waktu_pengingat'] ?? '1 Hari');
+$csrfJson = json_encode(csrf_token());
+
+$inlineScript = <<<JS
+(() => {
+  const dialog = document.getElementById('reminderDialog');
+  const form = document.getElementById('dlgForm');
+  const msg = document.getElementById('dlgMsg');
+  const el = id => document.getElementById(id);
+  if (!dialog || !form) return;
+
+  const togglePanel = () => {
+    el('dlgManual').hidden = el('dlgMode').value !== 'manual';
+    el('dlgAuto').hidden = el('dlgMode').value !== 'auto';
+  };
+  el('dlgMode').addEventListener('change', togglePanel);
+
+  el('openReminder').addEventListener('click', () => {
+    form.reset();
+    togglePanel();
+    msg.hidden = true;
+    dialog.showModal();
+  });
+  dialog.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dialog.close()));
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const res = await fetch('api.php', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'fetch',
+          'X-CSRF-Token': {$csrfJson},
+        },
+        body: JSON.stringify({
+          action: 'pengingat_simpan',
+          mode: el('dlgMode').value,
+          galon_count: Number(el('dlgCount').value),
+          frequency: Number(el('dlgFreq').value),
+          daily_usage: Number(el('dlgUsage').value),
+          remaining_stock: Number(el('dlgStock').value),
+          saluran_whatsapp: el('dlgWa').checked,
+          saluran_aplikasi: el('dlgApp').checked,
+          reminder_time: el('dlgTime').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message);
+      window.location.reload();
+    } catch (err) {
+      msg.textContent = err.message || 'Gagal menyimpan pengingat.';
+      msg.hidden = false;
+    }
+  });
+})();
+JS;
 include __DIR__ . '/../layouts/header.php';
 ?>
 
@@ -200,7 +262,21 @@ include __DIR__ . '/../layouts/header.php';
     </div>
   </div>
   <div class="hf-reminder-actions">
-    <a class="hf-btn hf-btn-outline" href="<?= e(APP_BASE_URL . '/pelanggan/pengingat.php') ?>">Atur Pengingat</a>
+   <button type="button" class="hf-btn hf-btn-outline" id="openReminder" <?= $usingDummyStats ? 'disabled' : '' ?>>
+    <i class="bi bi-gear" aria-hidden="true"></i> Atur Pengingat
+    </button>
+<dialog class="dialog" id="invokerDialog" aria-labelledby="invokerDialogLabel">
+  <div class="dialog-header">
+    <h1 class="dialog-title" id="invokerDialogLabel">Invoker Commands</h1>
+    <button type="button" class="btn-close" commandfor="invokerDialog" command="close" aria-label="Close"></button>
+  </div>
+  <div class="dialog-body">
+    <p>This dialog opens with <code>command="show-modal"</code> and closes with <code>command="close"</code>. No Bootstrap JavaScript is involved.</p>
+  </div>
+  <div class="dialog-footer">
+    <button type="button" class="btn-solid theme-secondary" commandfor="invokerDialog" command="close">Close</button>
+  </div>
+</dialog>
     <a class="hf-btn hf-btn-primary" href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">
       <i class="bi bi-bag-plus" aria-hidden="true"></i> Pesan Sekarang
     </a>
@@ -282,5 +358,58 @@ include __DIR__ . '/../layouts/header.php';
     <?php endif; ?>
   </article>
 </section>
+<dialog id="reminderDialog" class="hf-card border-0 shadow m-auto" style="width:min(480px, 92vw)" aria-labelledby="dlgTitle">
+  <form id="dlgForm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 mb-0" id="dlgTitle">Atur Pengingat</h2>
+      <button type="button" class="btn-close" data-close aria-label="Tutup"></button>
+    </div>
 
+    <label class="hf-label" for="dlgMode">Mode</label>
+    <select class="form-select mb-3" id="dlgMode">
+      <option value="manual" <?= $modeVal === 'manual' ? 'selected' : '' ?>>Manual</option>
+      <option value="auto" <?= $modeVal === 'auto' ? 'selected' : '' ?>>Otomatis</option>
+    </select>
+
+    <div id="dlgManual">
+      <label class="hf-label" for="dlgCount">Jumlah galon</label>
+      <input class="hf-input mb-3" type="number" id="dlgCount" min="1" max="20" value="<?= (int) ($r['jumlah'] ?? 2) ?>">
+      <label class="hf-label" for="dlgFreq">Frekuensi</label>
+      <select class="form-select mb-3" id="dlgFreq">
+        <?php foreach (array_unique([1, 2, 3, 7, $freqVal]) as $d): ?>
+        <option value="<?= (int) $d ?>" <?= $freqVal === $d ? 'selected' : '' ?>>Setiap <?= (int) $d ?> hari</option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+
+    <div id="dlgAuto">
+      <label class="hf-label" for="dlgUsage">Pemakaian harian (galon)</label>
+      <input class="hf-input mb-3" type="number" id="dlgUsage" min="1" max="20" value="<?= (int) ($r['pemakaian_harian'] ?? 1) ?>">
+      <label class="hf-label" for="dlgStock">Sisa stok galon</label>
+      <input class="hf-input mb-3" type="number" id="dlgStock" min="0" max="20" value="<?= (int) ($r['sisa_stok'] ?? 2) ?>">
+    </div>
+
+    <label class="hf-label" for="dlgTime">Waktu pengingat (sebelum habis)</label>
+    <select class="form-select mb-3" id="dlgTime">
+      <?php foreach (['1 Hari', '2 Hari', '3 Hari'] as $opt): ?>
+      <option <?= $timeVal === $opt ? 'selected' : '' ?>><?= e($opt) ?></option>
+      <?php endforeach; ?>
+    </select>
+
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" id="dlgWa" <?= (int) ($r['saluran_whatsapp'] ?? 1) === 1 ? 'checked' : '' ?>>
+      <label class="form-check-label" for="dlgWa">WhatsApp</label>
+    </div>
+    <div class="form-check form-switch mb-3">
+      <input class="form-check-input" type="checkbox" id="dlgApp" <?= (int) ($r['saluran_aplikasi'] ?? 1) === 1 ? 'checked' : '' ?>>
+      <label class="form-check-label" for="dlgApp">Notifikasi aplikasi</label>
+    </div>
+
+    <div id="dlgMsg" class="hf-alert is-warning mb-3" role="alert" hidden></div>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="hf-btn hf-btn-outline" data-close>Batal</button>
+      <button type="submit" class="hf-btn hf-btn-primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
 <?php include __DIR__ . '/../layouts/footer.php'; ?>

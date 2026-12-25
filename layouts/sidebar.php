@@ -22,7 +22,6 @@ $sidebarMenus = [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => $baseUrl . '/pelanggan/dashboard.php', 'icon' => 'bi-grid'],
         ['key' => 'pemesanan', 'label' => 'Pemesanan', 'href' => $baseUrl . '/pelanggan/pemesanan.php', 'icon' => 'bi-bag-plus'],
         ['key' => 'riwayat', 'label' => 'Riwayat', 'href' => $baseUrl . '/pelanggan/riwayat.php', 'icon' => 'bi-clock-history'],
-        ['key' => 'pengingat', 'label' => 'Pengingat', 'href' => $baseUrl . '/pelanggan/pengingat.php', 'icon' => 'bi-bell'],
         ['key' => 'profil', 'label' => 'Edit Profil', 'href' => $baseUrl . '/pelanggan/profil.php', 'icon' => 'bi-person-circle'],
     ],
 ];
