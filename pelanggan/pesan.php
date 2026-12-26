@@ -86,7 +86,6 @@ if ($katalog['Gas LPG'] === []) {
 
 $metode = [
     'COD' => 'Tunai Saat Antar (COD)',
-    'Transfer' => 'Transfer Bank',
     'QRIS' => 'QRIS',
 ];
 

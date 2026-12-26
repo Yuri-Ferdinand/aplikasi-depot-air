@@ -10,6 +10,22 @@ $depot = $ctx['depot'];
 $error = '';
 $success = '';
 
+// Ambil harga yang tersimpan sekarang
+$produk = ['galon' => null, 'gas' => null];
+if ($depot !== null) {
+    $depotId = (int) $depot['id'];
+    $stmt = mysqli_prepare($conn, 'SELECT id, jenis, harga FROM products WHERE depot_id = ? ORDER BY id');
+    mysqli_stmt_bind_param($stmt, 'i', $depotId);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+    while ($row = mysqli_fetch_assoc($result)) {
+        if (array_key_exists($row['jenis'], $produk) && $produk[$row['jenis']] === null) {
+            $produk[$row['jenis']] = ['id' => (int) $row['id'], 'harga' => (int) $row['harga']];
+        }
+    }
+    mysqli_stmt_close($stmt);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
     $csrf = extract_csrf_token($_POST);
     $namaDepot = trim((string) ($_POST['nama_depot'] ?? ''));
@@ -19,6 +35,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
     $jamBuka = trim((string) ($_POST['jam_buka'] ?? '07:00'));
     $jamTutup = trim((string) ($_POST['jam_tutup'] ?? '17:00'));
     $tutupSementara = isset($_POST['tutup_sementara']);
+    $hargaBaru = [
+        'galon' => trim((string) ($_POST['harga_galon'] ?? '')),
+        'gas' => trim((string) ($_POST['harga_gas'] ?? '')),
+    ];
 
     if (!verify_csrf($csrf)) {
         $error = 'Token keamanan tidak valid. Muat ulang halaman lalu coba kembali.';
@@ -32,6 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
         $error = 'Nomor telepon depot tidak valid. Gunakan format 08... atau 628...';
     } elseif (!preg_match('/^\d{2}:\d{2}$/', $jamBuka) || !preg_match('/^\d{2}:\d{2}$/', $jamTutup)) {
         $error = 'Format jam buka / tutup tidak valid.';
+    } elseif (!ctype_digit($hargaBaru['galon']) || !ctype_digit($hargaBaru['gas'])) {
+        $error = 'Harga galon dan gas harus berupa angka bulat, minimal 0.';
     } else {
         $fotoUpload = safe_upload_image($_FILES['foto_usaha'] ?? [], 'depots');
         $qrisUpload = safe_upload_image($_FILES['qris_image'] ?? [], 'qris');
@@ -74,8 +96,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                 );
                 mysqli_stmt_execute($stmt);
                 mysqli_stmt_close($stmt);
+
+                // Simpan harga; buat produknya kalau belum ada
+                $defaultNama = ['galon' => 'Isi Ulang Air 19L', 'gas' => 'Gas LPG 3 kg'];
+                foreach ($hargaBaru as $jenis => $nilai) {
+                    $harga = (int) $nilai;
+                    if ($produk[$jenis] !== null) {
+                        $stmt = mysqli_prepare($conn, 'UPDATE products SET harga = ? WHERE depot_id = ? AND jenis = ?');
+                        mysqli_stmt_bind_param($stmt, 'iis', $harga, $depotId, $jenis);
+                    } else {
+                        $nama = $defaultNama[$jenis];
+                        $stmt = mysqli_prepare($conn, 'INSERT INTO products (depot_id, jenis, nama_produk, harga, is_available) VALUES (?, ?, ?, ?, 1)');
+                        mysqli_stmt_bind_param($stmt, 'issi', $depotId, $jenis, $nama, $harga);
+                    }
+                    mysqli_stmt_execute($stmt);
+                    mysqli_stmt_close($stmt);
+                }
                 mysqli_commit($conn);
 
+                foreach ($hargaBaru as $jenis => $nilai) {
+                    $produk[$jenis]['harga'] = (int) $nilai;
+                }
                 $depot['nama_depot'] = $namaDepot;
                 $depot['deskripsi'] = $deskripsi;
                 $depot['alamat'] = $alamat;
@@ -120,7 +161,7 @@ include __DIR__ . '/../layouts/header.php';
   <div>
     <span class="hf-banner-eyebrow">Pengaturan akun</span>
     <h1>Edit Profil Depot</h1>
-    <p>Kelola informasi depot, kontak, jam operasional, dan media usaha Anda.</p>
+    <p>Kelola informasi depot, kontak, jam operasional, harga, dan media usaha Anda.</p>
   </div>
 </section>
 
@@ -200,6 +241,27 @@ include __DIR__ . '/../layouts/header.php';
           <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" role="switch" id="tutup_sementara" name="tutup_sementara" <?= $depot['status_operasional'] === 'tutup' ? 'checked' : '' ?>>
             <label class="visually-hidden" for="tutup_sementara">Tutup sementara</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="hf-profile-section">
+        <div class="hf-profile-section-head">
+          <span class="hf-profile-section-icon" aria-hidden="true"><i class="bi bi-tags"></i></span>
+          <div>
+            <h2>Harga Produk</h2>
+            <p>Harga yang dilihat pelanggan saat memesan.</p>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="harga_galon" class="hf-label">Harga galon (Rp)</label>
+            <input type="number" id="harga_galon" name="harga_galon" class="hf-input" min="0" step="1" value="<?= e((string) ($produk['galon']['harga'] ?? 5000)) ?>" required>
+          </div>
+          <div class="col-md-6">
+            <label for="harga_gas" class="hf-label">Harga gas 3 kg (Rp)</label>
+            <input type="number" id="harga_gas" name="harga_gas" class="hf-input" min="0" step="1" value="<?= e((string) ($produk['gas']['harga'] ?? 22000)) ?>" required>
           </div>
         </div>
       </div>
