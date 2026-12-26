@@ -125,9 +125,9 @@ if ($galonReminder !== null) {
     ];
 } else {
     $nextReminder = [
-        'jadwal' => 'Sabtu, 26 Des 2026 • 08:00 WIB',
-        'sisa_hari' => '2 Hari',
-        'sisa_hari_text' => '2 hari lagi',
+        'jadwal' => 'Belum diatur',
+        'sisa_hari' => '-',
+        'sisa_hari_text' => 'Belum aktif',
         'produk' => 'Air Galon (19L)',
         'saluran' => 'WhatsApp & Aplikasi',
     ];
@@ -262,21 +262,9 @@ include __DIR__ . '/../layouts/header.php';
     </div>
   </div>
   <div class="hf-reminder-actions">
-   <button type="button" class="hf-btn hf-btn-outline" id="openReminder" <?= $usingDummyStats ? 'disabled' : '' ?>>
-    <i class="bi bi-gear" aria-hidden="true"></i> Atur Pengingat
+    <button type="button" class="hf-btn hf-btn-outline" id="openReminder" <?= $usingDummyStats ? 'disabled' : '' ?>>
+      <i class="bi bi-gear" aria-hidden="true"></i> Atur Pengingat
     </button>
-<dialog class="dialog" id="invokerDialog" aria-labelledby="invokerDialogLabel">
-  <div class="dialog-header">
-    <h1 class="dialog-title" id="invokerDialogLabel">Invoker Commands</h1>
-    <button type="button" class="btn-close" commandfor="invokerDialog" command="close" aria-label="Close"></button>
-  </div>
-  <div class="dialog-body">
-    <p>This dialog opens with <code>command="show-modal"</code> and closes with <code>command="close"</code>. No Bootstrap JavaScript is involved.</p>
-  </div>
-  <div class="dialog-footer">
-    <button type="button" class="btn-solid theme-secondary" commandfor="invokerDialog" command="close">Close</button>
-  </div>
-</dialog>
     <a class="hf-btn hf-btn-primary" href="<?= e(APP_BASE_URL . '/pelanggan/pemesanan.php') ?>">
       <i class="bi bi-bag-plus" aria-hidden="true"></i> Pesan Sekarang
     </a>

@@ -11,6 +11,7 @@ $sidebarMenus = [
         ['key' => 'dashboard', 'label' => 'Persetujuan Depot', 'href' => $baseUrl . '/admin/dashboard.php', 'icon' => 'bi-grid'],
         ['key' => 'depot-terverifikasi', 'label' => 'Depot Terverifikasi', 'href' => $baseUrl . '/admin/depot_checked.php', 'icon' => 'bi-check2-square'],
         ['key' => 'pengguna', 'label' => 'Pengguna', 'href' => $baseUrl . '/admin/pengguna.php', 'icon' => 'bi-people'],
+        ['key' => 'pesanan', 'label' => 'Pesanan', 'href' => $baseUrl . '/admin/pesanan.php', 'icon' => 'bi-box-seam'],
     ],
     'depot' => [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => $baseUrl . '/depot/dashboard.php', 'icon' => 'bi-grid'],

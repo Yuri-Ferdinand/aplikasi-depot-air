@@ -97,26 +97,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                 mysqli_stmt_execute($stmt);
                 mysqli_stmt_close($stmt);
 
-                // Simpan harga; buat produknya kalau belum ada
+                // Simpan harga produk utama (berdasarkan id produk agar tidak menimpa varian lain)
                 $defaultNama = ['galon' => 'Isi Ulang Air 19L', 'gas' => 'Gas LPG 3 kg'];
+                $updatedProduk = $produk;
                 foreach ($hargaBaru as $jenis => $nilai) {
                     $harga = (int) $nilai;
                     if ($produk[$jenis] !== null) {
-                        $stmt = mysqli_prepare($conn, 'UPDATE products SET harga = ? WHERE depot_id = ? AND jenis = ?');
-                        mysqli_stmt_bind_param($stmt, 'iis', $harga, $depotId, $jenis);
+                        $prodId = (int) $produk[$jenis]['id'];
+                        $stmt = mysqli_prepare($conn, 'UPDATE products SET harga = ? WHERE id = ? AND depot_id = ?');
+                        mysqli_stmt_bind_param($stmt, 'iii', $harga, $prodId, $depotId);
+                        mysqli_stmt_execute($stmt);
+                        mysqli_stmt_close($stmt);
+                        $updatedProduk[$jenis] = ['id' => $prodId, 'harga' => $harga];
                     } else {
                         $nama = $defaultNama[$jenis];
                         $stmt = mysqli_prepare($conn, 'INSERT INTO products (depot_id, jenis, nama_produk, harga, is_available) VALUES (?, ?, ?, ?, 1)');
                         mysqli_stmt_bind_param($stmt, 'issi', $depotId, $jenis, $nama, $harga);
+                        mysqli_stmt_execute($stmt);
+                        $newProdId = (int) mysqli_insert_id($conn);
+                        mysqli_stmt_close($stmt);
+                        $updatedProduk[$jenis] = ['id' => $newProdId, 'harga' => $harga];
                     }
-                    mysqli_stmt_execute($stmt);
-                    mysqli_stmt_close($stmt);
                 }
                 mysqli_commit($conn);
 
-                foreach ($hargaBaru as $jenis => $nilai) {
-                    $produk[$jenis]['harga'] = (int) $nilai;
-                }
+                $produk = $updatedProduk;
                 $depot['nama_depot'] = $namaDepot;
                 $depot['deskripsi'] = $deskripsi;
                 $depot['alamat'] = $alamat;

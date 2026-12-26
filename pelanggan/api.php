@@ -530,7 +530,7 @@ if ($action === 'pesanan_siapkan') {
     $metode = trim((string) ($payload['metode_pembayaran'] ?? ''));
     $rawItems = is_array($payload['items'] ?? null) ? $payload['items'] : [];
 
-    $allowedMethods = ['Tunai', 'COD', 'Transfer', 'QRIS'];
+    $allowedMethods = ['Tunai', 'COD', 'QRIS'];
     if ($namaPenerima === '' || mb_strlen($namaPenerima) > 120) {
         json_response(['success' => false, 'message' => 'Nama penerima wajib diisi.'], 422);
     }
