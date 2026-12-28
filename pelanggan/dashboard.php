@@ -88,15 +88,16 @@ try {
     $savedDepot = pelanggan_saved_depot($conn, $userId);
 
     // 4. Pengingat galon utama
-    $rStmt = mysqli_prepare(
-        $conn,
-        'SELECT jenis, nama_item, jumlah, frekuensi_hari, pemakaian_harian, sisa_stok, mode,
-        saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at
-         FROM pengingat
-         WHERE pelanggan_id = ? AND jenis = "galon"
-         ORDER BY id ASC
-         LIMIT 1'
-    );
+        $rStmt = mysqli_prepare(
+          $conn,
+          'SELECT jenis, nama_item, jumlah, frekuensi_hari, pemakaian_harian, sisa_stok, mode,
+          saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at,
+          jadwal_berikutnya, TIMESTAMPDIFF(SECOND, NOW(), jadwal_berikutnya) AS sisa_detik
+          FROM pengingat
+          WHERE pelanggan_id = ? AND jenis = "galon"
+          ORDER BY id ASC
+          LIMIT 1'
+      );
     mysqli_stmt_bind_param($rStmt, 'i', $userId);
     mysqli_stmt_execute($rStmt);
     $galonReminder = mysqli_fetch_assoc(mysqli_stmt_get_result($rStmt)) ?: null;
@@ -105,32 +106,31 @@ try {
     error_log('[pelanggan/dashboard] ' . $e->getMessage());
     $usingDummyStats = true;
 }
-
 // Ringkasan jadwal pengingat berikutnya
-if ($galonReminder !== null) {
-    $freqDays = max(1, (int) $galonReminder['frekuensi_hari']);
-    $baseTs = !empty($galonReminder['updated_at']) ? strtotime((string) $galonReminder['updated_at']) : time();
-    $nextTs = $baseTs + ($freqDays * 86400);
-    $daysLeft = max(0, (int) ceil(($nextTs - time()) / 86400));
-    $channels = [];
-    if ((int) ($galonReminder['saluran_whatsapp'] ?? 1) === 1) $channels[] = 'WhatsApp';
-    if ((int) ($galonReminder['saluran_aplikasi'] ?? 1) === 1) $channels[] = 'Aplikasi';
+$nextReminder = [
+    'jadwal' => 'Belum diatur',
+    'sisa_hari' => '-',
+    'sisa_hari_text' => 'Belum aktif',
+    'produk' => 'Air Galon (19L)',
+    'saluran' => 'Aplikasi',
+];
 
-    $nextReminder = [
-        'jadwal' => format_date_id(date('Y-m-d H:i:s', $nextTs), true),
-        'sisa_hari' => $daysLeft === 0 ? 'Hari ini' : $daysLeft . ' Hari',
-        'sisa_hari_text' => $daysLeft === 0 ? 'Hari ini' : $daysLeft . ' hari lagi',
-        'produk' => 'Air Galon (' . (int) $galonReminder['jumlah'] . ' galon)',
-        'saluran' => $channels !== [] ? implode(' & ', $channels) : 'Aplikasi',
-    ];
-} else {
-    $nextReminder = [
-        'jadwal' => 'Belum diatur',
-        'sisa_hari' => '-',
-        'sisa_hari_text' => 'Belum aktif',
-        'produk' => 'Air Galon (19L)',
-        'saluran' => 'WhatsApp & Aplikasi',
-    ];
+if (!empty($galonReminder['jadwal_berikutnya'])) {
+    $detik = max(0, (int) $galonReminder['sisa_detik']);
+    if ($detik === 0) {
+        $sisa = 'Sekarang';
+    } elseif ($detik < 3600) {
+        $sisa = (int) ceil($detik / 60) . ' menit';
+    } elseif ($detik < 86400) {
+        $sisa = (int) ceil($detik / 3600) . ' jam';
+    } else {
+        $sisa = (int) ceil($detik / 86400) . ' hari';
+    }
+
+    $nextReminder['jadwal'] = format_date_id($galonReminder['jadwal_berikutnya'], true);
+    $nextReminder['sisa_hari'] = $sisa;
+    $nextReminder['sisa_hari_text'] = $sisa;
+    $nextReminder['produk'] = 'Air Galon (' . (int) $galonReminder['jumlah'] . ' galon)';
 }
 
 $badgeMap = [
@@ -183,7 +183,7 @@ $inlineScript = <<<JS
       frequency: Number(freq.value) || 1,
       daily_usage: 1,
       remaining_stock: 0,
-      saluran_whatsapp: true,
+      saluran_whatsapp: false,
       saluran_aplikasi: true,
       reminder_time: '1 Hari',
       tes5: freq.value === '5m',

@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') exit;
-$conn = mysqli_connect('localhost', 'root', '', 'NAMA_DATABASE');
+$conn = mysqli_connect('localhost', 'root', '', 'hydroflow');
 $token = 'TOKEN_FONNTE';
 
 $res = mysqli_query($conn, "SELECT * FROM pengingat WHERE jadwal_berikutnya <= NOW()");
