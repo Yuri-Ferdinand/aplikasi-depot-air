@@ -150,23 +150,25 @@ $freqVal = (int) ($r['frekuensi_hari'] ?? 3);
 $timeVal = (string) ($r['waktu_pengingat'] ?? '1 Hari');
 $csrfJson = json_encode(csrf_token());
 
+$jml = (int) ($r['jumlah'] ?? 2);
+
 $inlineScript = <<<JS
 (() => {
   const dialog = document.getElementById('reminderDialog');
   const form = document.getElementById('dlgForm');
   const msg = document.getElementById('dlgMsg');
-  const el = id => document.getElementById(id);
+  const freq = document.getElementById('dlgFreq');
   if (!dialog || !form) return;
 
-  const togglePanel = () => {
-    el('dlgManual').hidden = el('dlgMode').value !== 'manual';
-    el('dlgAuto').hidden = el('dlgMode').value !== 'auto';
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Requested-With': 'fetch',
+    'X-CSRF-Token': {$csrfJson},
   };
-  el('dlgMode').addEventListener('change', togglePanel);
 
-  el('openReminder').addEventListener('click', () => {
+  document.getElementById('openReminder').addEventListener('click', () => {
     form.reset();
-    togglePanel();
     msg.hidden = true;
     dialog.showModal();
   });
@@ -174,35 +176,46 @@ $inlineScript = <<<JS
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    const data = {
+      action: 'pengingat_simpan',
+      mode: 'manual',
+      galon_count: {$jml},
+      frequency: Number(freq.value) || 1,
+      daily_usage: 1,
+      remaining_stock: 0,
+      saluran_whatsapp: true,
+      saluran_aplikasi: true,
+      reminder_time: '1 Hari',
+      tes5: freq.value === '5m',
+    };
     try {
-      const res = await fetch('api.php', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-Requested-With': 'fetch',
-          'X-CSRF-Token': {$csrfJson},
-        },
-        body: JSON.stringify({
-          action: 'pengingat_simpan',
-          mode: el('dlgMode').value,
-          galon_count: Number(el('dlgCount').value),
-          frequency: Number(el('dlgFreq').value),
-          daily_usage: Number(el('dlgUsage').value),
-          remaining_stock: Number(el('dlgStock').value),
-          saluran_whatsapp: el('dlgWa').checked,
-          saluran_aplikasi: el('dlgApp').checked,
-          reminder_time: el('dlgTime').value,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message);
+      if ('Notification' in window) await Notification.requestPermission();
+
+      const res = await fetch('api.php', { method: 'PUT', headers, body: JSON.stringify(data) });
+      const hasil = await res.json();
+      if (!res.ok || !hasil.success) throw new Error(hasil.message);
+
+      const r2 = await fetch('jadwal.php', { method: 'POST', headers, body: JSON.stringify(data) });
+      if (!r2.ok) throw new Error((await r2.json()).message);
+
       window.location.reload();
     } catch (err) {
       msg.textContent = err.message || 'Gagal menyimpan pengingat.';
       msg.hidden = false;
     }
   });
+
+  const cek = async () => {
+    const res = await fetch('jadwal.php');
+    if (!res.ok) return;
+    for (const n of await res.json()) {
+      const teks = 'Waktunya isi ulang ' + n.nama_item;
+      try { new Notification(teks); } catch (e) {}
+      alert(teks);
+    }
+  };
+  cek();
+  setInterval(cek, 30000);
 })();
 JS;
 include __DIR__ . '/../layouts/header.php';
@@ -353,45 +366,13 @@ include __DIR__ . '/../layouts/header.php';
       <button type="button" class="btn-close" data-close aria-label="Tutup"></button>
     </div>
 
-    <label class="hf-label" for="dlgMode">Mode</label>
-    <select class="form-select mb-3" id="dlgMode">
-      <option value="manual" <?= $modeVal === 'manual' ? 'selected' : '' ?>>Manual</option>
-      <option value="auto" <?= $modeVal === 'auto' ? 'selected' : '' ?>>Otomatis</option>
-    </select>
-
-    <div id="dlgManual">
-      <label class="hf-label" for="dlgCount">Jumlah galon</label>
-      <input class="hf-input mb-3" type="number" id="dlgCount" min="1" max="20" value="<?= (int) ($r['jumlah'] ?? 2) ?>">
-      <label class="hf-label" for="dlgFreq">Frekuensi</label>
-      <select class="form-select mb-3" id="dlgFreq">
-        <?php foreach (array_unique([1, 2, 3, 7, $freqVal]) as $d): ?>
-        <option value="<?= (int) $d ?>" <?= $freqVal === $d ? 'selected' : '' ?>>Setiap <?= (int) $d ?> hari</option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-
-    <div id="dlgAuto">
-      <label class="hf-label" for="dlgUsage">Pemakaian harian (galon)</label>
-      <input class="hf-input mb-3" type="number" id="dlgUsage" min="1" max="20" value="<?= (int) ($r['pemakaian_harian'] ?? 1) ?>">
-      <label class="hf-label" for="dlgStock">Sisa stok galon</label>
-      <input class="hf-input mb-3" type="number" id="dlgStock" min="0" max="20" value="<?= (int) ($r['sisa_stok'] ?? 2) ?>">
-    </div>
-
-    <label class="hf-label" for="dlgTime">Waktu pengingat (sebelum habis)</label>
-    <select class="form-select mb-3" id="dlgTime">
-      <?php foreach (['1 Hari', '2 Hari', '3 Hari'] as $opt): ?>
-      <option <?= $timeVal === $opt ? 'selected' : '' ?>><?= e($opt) ?></option>
+    <label class="hf-label" for="dlgFreq">Frekuensi Pengingat </label>
+    <select class="form-select mb-3" id="dlgFreq">
+      <option value="5m">5 menit (sekali)</option>
+      <?php foreach (array_unique([1, 2, 3, 7, $freqVal]) as $d): ?>
+      <option value="<?= (int) $d ?>" <?= $freqVal === $d ? 'selected' : '' ?>>Setiap <?= (int) $d ?> hari</option>
       <?php endforeach; ?>
     </select>
-
-    <div class="form-check form-switch">
-      <input class="form-check-input" type="checkbox" id="dlgWa" <?= (int) ($r['saluran_whatsapp'] ?? 1) === 1 ? 'checked' : '' ?>>
-      <label class="form-check-label" for="dlgWa">WhatsApp</label>
-    </div>
-    <div class="form-check form-switch mb-3">
-      <input class="form-check-input" type="checkbox" id="dlgApp" <?= (int) ($r['saluran_aplikasi'] ?? 1) === 1 ? 'checked' : '' ?>>
-      <label class="form-check-label" for="dlgApp">Notifikasi aplikasi</label>
-    </div>
 
     <div id="dlgMsg" class="hf-alert is-warning mb-3" role="alert" hidden></div>
     <div class="d-flex justify-content-end gap-2">
