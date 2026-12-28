@@ -31,7 +31,7 @@ if ($method === 'GET') {
             $conn,
             'SELECT p.id, p.kode_pesanan, p.pelanggan_id, p.depot_id,
                     p.nama_penerima, p.nomor_whatsapp_pelanggan, p.alamat_pengiriman,
-                    p.catatan, p.kurir, p.metode_pembayaran, p.is_lunas, p.total,
+                    p.catatan, p.metode_pembayaran, p.total,
                     p.status, p.created_at, p.updated_at,
                     u.nama AS pelanggan_nama
              FROM pesanan p
@@ -88,9 +88,7 @@ if ($method === 'GET') {
                 'wa_pelanggan' => (string) $order['nomor_whatsapp_pelanggan'],
                 'alamat' => (string) $order['alamat_pengiriman'],
                 'catatan' => (string) ($order['catatan'] ?? ''),
-                'kurir' => (string) ($order['kurir'] ?: '-'),
                 'pembayaran' => (string) $order['metode_pembayaran'],
-                'is_lunas' => (int) $order['is_lunas'] === 1,
                 'total' => (int) $order['total'],
                 'total_formatted' => format_rupiah((int) $order['total']),
                 'status' => (string) $order['status'],
@@ -134,9 +132,9 @@ if ($method === 'GET') {
             $types .= 'ssss';
         }
 
-        $sql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
-                       p.kurir, p.metode_pembayaran, p.total, p.status, p.created_at,
-                       u.nama AS pelanggan_nama
+        $sql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman
+                    , p.metode_pembayaran, p.total, p.status, p.created_at,
+                    u.nama AS pelanggan_nama
                 FROM pesanan p
                 LEFT JOIN users u ON u.id = p.pelanggan_id
                 WHERE ' . implode(' AND ', $where) . '
@@ -164,7 +162,7 @@ if ($method === 'GET') {
         $out = fopen('php://output', 'wb');
         // UTF-8 BOM for Excel compatibility
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Kode Pesanan', 'Tanggal', 'Pelanggan', 'Alamat', 'Item', 'Total (Rp)', 'Pembayaran', 'Kurir', 'Status']);
+        fputcsv($out, ['Kode Pesanan', 'Tanggal', 'Pelanggan', 'Alamat', 'Item', 'Total (Rp)', 'Pembayaran', 'Status']);
 
         foreach ($rows as $r) {
             $pid = (int) $r['id'];
@@ -177,7 +175,6 @@ if ($method === 'GET') {
                 csv_safe_cell($itemText),
                 (int) $r['total'],
                 csv_safe_cell($r['metode_pembayaran']),
-                csv_safe_cell($r['kurir'] ?: '-'),
                 csv_safe_cell($statusLabels[$r['status']] ?? $r['status']),
             ]);
         }
@@ -212,7 +209,6 @@ if ($action === 'update_status') {
         'dalam-pengiriman' => 'dalam_perjalanan',
         default => $rawStatus,
     };
-    $kurir = isset($payload['kurir']) ? trim((string) $payload['kurir']) : null;
     $catatan = trim((string) ($payload['catatan'] ?? ''));
 
     $statusLabels = order_status_labels();
@@ -222,9 +218,6 @@ if ($action === 'update_status') {
         json_response(['success' => false, 'message' => 'ID pesanan atau status tujuan tidak valid.'], 422);
     }
 
-    if ($kurir !== null && mb_strlen($kurir) > 100) {
-        $kurir = mb_substr($kurir, 0, 100);
-    }
     if (mb_strlen($catatan) > 255) {
         $catatan = mb_substr($catatan, 0, 255);
     }
@@ -233,7 +226,7 @@ if ($action === 'update_status') {
     try {
         $stmt = mysqli_prepare(
             $conn,
-            'SELECT id, kode_pesanan, depot_id, status, kurir FROM pesanan WHERE id = ? LIMIT 1 FOR UPDATE'
+            'SELECT id, kode_pesanan, depot_id, status FROM pesanan WHERE id = ? LIMIT 1 FOR UPDATE'
         );
         mysqli_stmt_bind_param($stmt, 'i', $orderId);
         mysqli_stmt_execute($stmt);
@@ -267,13 +260,11 @@ if ($action === 'update_status') {
             ], 409);
         }
 
-        $updatedKurir = $kurir !== null && $kurir !== '' ? $kurir : ($order['kurir'] ?? null);
-        $isLunasSql = $newStatus === 'selesai' ? ', is_lunas = 1' : '';
         $uStmt = mysqli_prepare(
             $conn,
-            'UPDATE pesanan SET status = ?, kurir = ?' . $isLunasSql . ', updated_at = NOW() WHERE id = ? AND depot_id = ?'
+            'UPDATE pesanan SET status = ?, updated_at = NOW() WHERE id = ? AND depot_id = ?'
         );
-        mysqli_stmt_bind_param($uStmt, 'ssii', $newStatus, $updatedKurir, $orderId, $depotId);
+        mysqli_stmt_bind_param($uStmt, 'sii', $newStatus, $orderId, $depotId);
         mysqli_stmt_execute($uStmt);
         mysqli_stmt_close($uStmt);
 
@@ -299,7 +290,6 @@ if ($action === 'update_status') {
                 'status' => $newStatus,
                 'status_label' => $view['label'],
                 'status_slug' => $view['slug'],
-                'kurir' => $updatedKurir ?: '-',
             ],
         ]);
     } catch (Throwable $e) {

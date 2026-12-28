@@ -100,7 +100,7 @@ if ($depotId > 0) {
         $pagination = pagination_meta($totalFiltered, $requestedPage, $perPage);
 
         $lSql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
-                        p.total, p.kurir, p.status, p.created_at,
+                        p.total, p.status, p.created_at,
                         u.nama AS pelanggan_nama
                  FROM pesanan p
                  LEFT JOIN users u ON u.id = p.pelanggan_id
@@ -132,7 +132,6 @@ if ($depotId > 0) {
                 'alamat' => (string) $r['alamat_pengiriman'],
                 'item' => $itemsMap[$pid]['text'] ?? '-',
                 'total' => (int) $r['total'],
-                'kurir' => (string) ($r['kurir'] ?: '-'),
                 'status_db' => (string) $r['status'],
                 'status' => $view['label'],
                 'slug' => $view['slug'],
@@ -238,7 +237,6 @@ include __DIR__ . '/../layouts/header.php';
           <th>Alamat</th>
           <th>Item</th>
           <th>Total</th>
-          <th>Kurir</th>
           <th>Status</th>
           <th>Aksi</th>
         </tr>
@@ -257,7 +255,6 @@ include __DIR__ . '/../layouts/header.php';
           <td class="text-muted hf-cell-address"><?= e($p['alamat']) ?></td>
           <td><?= e($p['item']) ?></td>
           <td class="fw-semibold text-nowrap"><?= e(format_rupiah($p['total'])) ?></td>
-          <td><?= e($p['kurir']) ?></td>
           <td>
             <span class="hf-badge <?= e($statusBadgeMap[$p['slug']] ?? 'is-primary') ?>">
               <span class="hf-dot" aria-hidden="true"></span>
@@ -281,7 +278,6 @@ include __DIR__ . '/../layouts/header.php';
                        href="#"
                        data-order-id="<?= (int) $p['db_id'] ?>"
                        data-new-status="<?= e($stKey) ?>"
-                       data-cur-kurir="<?= e($p['kurir'] === '-' ? '' : $p['kurir']) ?>"
                        onclick="updateStatus(this, event)">
                       <span class="hf-dot-sm <?= e($choiceDotMap[$stKey] ?? 'is-primary') ?>" aria-hidden="true"></span>
                       <span><?= e($stMeta['label']) ?></span>
@@ -339,13 +335,6 @@ async function updateStatus(statusLink, event) {
   event.preventDefault();
   const orderId = Number(statusLink.dataset.orderId);
   const newStatus = statusLink.dataset.newStatus;
-  let kurir = statusLink.dataset.curKurir || '';
-
-  if (newStatus === 'dalam_perjalanan' && !kurir) {
-    const input = window.prompt('Masukkan nama kurir (opsional):', '');
-    if (input === null) return;
-    kurir = input.trim();
-  }
 
   try {
     const res = await fetch('api.php', {
@@ -360,7 +349,6 @@ async function updateStatus(statusLink, event) {
         action: 'update_status',
         pesanan_id: orderId,
         status: newStatus,
-        kurir,
       }),
     });
     const data = await res.json();

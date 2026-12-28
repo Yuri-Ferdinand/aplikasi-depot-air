@@ -93,7 +93,7 @@ if ($depotId > 0) {
         $lStmt = mysqli_prepare(
             $conn,
             'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
-                    p.total, p.kurir, p.status, p.created_at,
+                    p.total, p.status, p.created_at,
                     u.nama AS pelanggan_nama
              FROM pesanan p
              LEFT JOIN users u ON u.id = p.pelanggan_id
@@ -125,7 +125,6 @@ if ($depotId > 0) {
                 'alamat' => (string) $r['alamat_pengiriman'],
                 'item' => $itemsMap[$pid]['text'] ?? '-',
                 'total' => (int) $r['total'],
-                'kurir' => (string) ($r['kurir'] ?: '-'),
                 'tanggal' => format_date_id($r['created_at'], true),
                 'status' => $isDone ? 'Selesai' : 'Dibatalkan',
                 'slug' => $isDone ? 'selesai' : 'dibatalkan',
@@ -250,7 +249,6 @@ include __DIR__ . '/../layouts/header.php';
           <th>Alamat</th>
           <th>Item</th>
           <th>Total</th>
-          <th>Kurir</th>
           <th>Tanggal / Waktu</th>
           <th>Status</th>
           <th>Aksi</th>
@@ -269,7 +267,6 @@ include __DIR__ . '/../layouts/header.php';
           <td class="text-muted hf-cell-address"><?= e($r['alamat']) ?></td>
           <td><?= e($r['item']) ?></td>
           <td class="fw-semibold text-nowrap"><?= e(format_rupiah($r['total'])) ?></td>
-          <td><?= e($r['kurir']) ?></td>
           <td class="text-muted small text-nowrap"><?= e($r['tanggal']) ?></td>
           <td>
             <span class="hf-badge <?= $r['slug'] === 'selesai' ? 'is-success' : 'is-danger' ?>">
@@ -358,7 +355,6 @@ async function showDetail(detailButton, event) {
       ['Item', o.item_ringkas],
       ['Total', o.total_formatted],
       ['Pembayaran', o.pembayaran],
-      ['Kurir', o.kurir],
       ['Tanggal', o.tanggal],
       ['Status', o.status_label],
       ['Catatan', o.catatan || '-'],

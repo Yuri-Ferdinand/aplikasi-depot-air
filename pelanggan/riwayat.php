@@ -78,7 +78,7 @@ try {
     $lStmt = mysqli_prepare(
         $conn,
         'SELECT p.id, p.kode_pesanan, p.nama_depot, p.nama_penerima, p.alamat_pengiriman,
-                p.total, p.metode_pembayaran, p.is_lunas, p.status, p.created_at
+                p.total, p.metode_pembayaran, p.status, p.created_at
          FROM pesanan p
          ' . $whereSql . '
          ' . $orderSql . '
@@ -281,7 +281,6 @@ include __DIR__ . '/../layouts/header.php';
           <td class="fw-semibold text-nowrap"><?= e(format_rupiah((int) $o['total'])) ?></td>
           <td>
             <?= e($o['metode_pembayaran']) ?>
-            <span class="hf-cell-sub"><?= (int) $o['is_lunas'] === 1 ? 'Lunas' : 'Belum bayar' ?></span>
           </td>
           <td><span class="hf-badge <?= e($stClass) ?>"><?= e($stLabel) ?></span></td>
           <td>

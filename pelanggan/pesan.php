@@ -314,7 +314,7 @@ include __DIR__ . '/../layouts/header.php';
         <div>
           <span class="hf-eyebrow">Bagian 1</span>
           <h2>Data Alamat Pengiriman</h2>
-          <p>Informasi penerima yang digunakan kurir saat mengantar pesanan.</p>
+          <p>Informasi penerima yang digunakan saat pesanan dikirim.</p>
         </div>
       </div>
 

@@ -200,7 +200,7 @@ if ($method === 'GET') {
             $conn,
             'SELECT id, kode_pesanan, pelanggan_id, depot_id, nama_depot, nomor_whatsapp_depot,
                     nama_penerima, nomor_whatsapp_pelanggan, alamat_pengiriman, catatan,
-                    metode_pembayaran, is_lunas, total, status, created_at
+                    metode_pembayaran, total, status, created_at
              FROM pesanan
              WHERE id = ? AND pelanggan_id = ?
              LIMIT 1'
@@ -230,7 +230,7 @@ if ($method === 'GET') {
                 'alamat' => (string) $order['alamat_pengiriman'],
                 'catatan' => (string) ($order['catatan'] ?: '-'),
                 'total' => format_rupiah((int) $order['total']),
-                'bayar' => $order['metode_pembayaran'] . ' (' . ((int) $order['is_lunas'] === 1 ? 'Lunas' : 'Belum bayar') . ')',
+                'bayar' => $order['metode_pembayaran'],
                 'status' => $statusLabels[$order['status']] ?? (string) $order['status'],
                 'items' => $items,
             ],
