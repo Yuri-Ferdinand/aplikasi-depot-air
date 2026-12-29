@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/_bootstrap.php';
-$user = pelanggan_context($conn);
+$user = pelanggan_context($conn, true);
 $id = (int) $user['id'];
 header('Content-Type: application/json');
 

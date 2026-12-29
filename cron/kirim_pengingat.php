@@ -3,7 +3,13 @@ if (PHP_SAPI !== 'cli') exit;
 $conn = mysqli_connect('localhost', 'root', '', 'hydroflow');
 $token = 'TOKEN_FONNTE';
 
-$res = mysqli_query($conn, "SELECT * FROM pengingat WHERE jadwal_berikutnya <= NOW()");
+$res = mysqli_query(
+    $conn,
+    "SELECT p.*, u.no_hp AS no_wa
+     FROM pengingat p
+     INNER JOIN users u ON u.id = p.pelanggan_id
+     WHERE p.jadwal_berikutnya <= NOW()"
+);
 foreach (mysqli_fetch_all($res, MYSQLI_ASSOC) as $r) {
     $id = (int) $r['id'];
     mysqli_query($conn, "UPDATE pengingat SET app_pending = saluran_aplikasi,

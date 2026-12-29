@@ -73,8 +73,6 @@ CREATE TABLE `depots` (
   `verified_by` int UNSIGNED DEFAULT NULL,
   `verified_at` datetime DEFAULT NULL,
   `status_operasional` enum('buka','tutup','tidak_aktif') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'buka',
-  `catatan_admin` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `approved_at` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -83,15 +81,15 @@ CREATE TABLE `depots` (
 -- Dumping data for table `depots`
 --
 
-INSERT INTO `depots` (`id`, `owner_id`, `nama_depot`, `deskripsi`, `alamat`, `latitude`, `longitude`, `no_telepon`, `jam_operasional`, `foto_usaha`, `qris_image`, `status_verifikasi`, `alasan_penolakan`, `verified_by`, `verified_at`, `status_operasional`, `catatan_admin`, `approved_at`, `created_at`, `updated_at`) VALUES
-(8, 16, 'Depot Tirta Jaya', 'Menyediakan isi ulang air galon dan antar ke rumah', 'Perumahan Baloi Impian Blok B2 No. 14, Kel. Baloi Permai, Kec. Batam Kota, Kota Batam, Kepulauan Riau 29432', -6.1754000, 106.8272000, '6281200000006', '08:00 - 20:00', '', NULL, 'disetujui', NULL, NULL, NULL, 'buka', NULL, '2026-12-16 09:00:00', '2026-12-15 02:00:00', '2026-12-23 10:14:46'),
-(9, 17, 'Depot Air Segar', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Kenanga No. 5, Jakarta', -6.1862000, 106.8340000, '6281200000007', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 10:00:00', 'buka', NULL, '2026-12-16 10:00:00', '2026-12-15 03:00:00', '2026-12-23 10:14:47'),
-(10, 18, 'Depot Banyu Bening', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Mawar No. 22, Jakarta', -6.1935000, 106.8219000, '6281200000008', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 11:00:00', 'buka', NULL, '2026-12-16 11:00:00', '2026-12-15 04:00:00', '2026-12-23 10:14:47'),
-(11, 19, 'Depot Sumber Sehat', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Anggrek No. 8, Jakarta', -6.2001000, 106.8451000, '6281200000009', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 12:00:00', 'buka', NULL, '2026-12-16 12:00:00', '2026-12-15 05:00:00', '2026-12-23 10:14:47'),
-(12, 20, 'Depot Mata Air', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Cempaka No. 15, Jakarta', -6.1689000, 106.8456000, '6281200000010', '08:00 - 20:00', '', NULL, 'ditolak', NULL, 1, '2026-12-24 15:01:52', 'buka', NULL, NULL, '2026-12-15 06:00:00', '2026-12-24 15:01:52'),
-(13, 22, 'anjay depot', '', 'jalan asal jadi, 001, lubuk minturun, koto tangah, padang, sumatera barat', NULL, NULL, '628123452342', '08:00 - 20:00', 'assets/uploads/depots/ac82a1c2628ac10f32b593c2038f1ed9.jpg', '', 'disetujui', NULL, 1, '2026-12-24 15:01:46', 'buka', NULL, NULL, '2026-12-24 07:58:43', '2026-12-24 15:06:43'),
-(14, 27, 'depot jaya', '', 'Bengkong Sadai Blok D3 No 15, Kepulauan Riau, Kota Batam, 04, Sadai, Bengkong, KOTA BATAM, Kepulauan Riau', NULL, NULL, '6281268971668', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-24 17:30:14', 'buka', NULL, NULL, '2026-12-24 10:29:22', '2026-12-24 17:30:14'),
-(15, 29, 'depot nanda', 'apa aja kek', 'Bengkong Sadai Blok D3 No 15, Kepulauan Riau, Kota Batam, 04, Sepanjang Jaya, Bengkong, KOTA BATAM, Kepulauan Riau', NULL, NULL, '6281276896668', '08:00 - 20:00', 'assets/uploads/depots/800d999113b94cb191a36dd6a0826d7a.jpg', 'assets/uploads/qris/ec899106710dcfb1bb0464c6632321b7.jpg', 'disetujui', NULL, 1, '2026-12-24 21:11:32', 'buka', NULL, NULL, '2026-12-24 13:28:21', '2026-12-27 13:42:11');
+INSERT INTO `depots` (`id`, `owner_id`, `nama_depot`, `deskripsi`, `alamat`, `latitude`, `longitude`, `no_telepon`, `jam_operasional`, `foto_usaha`, `qris_image`, `status_verifikasi`, `alasan_penolakan`, `verified_by`, `verified_at`, `status_operasional`, `created_at`, `updated_at`) VALUES
+(8, 16, 'Depot Tirta Jaya', 'Menyediakan isi ulang air galon dan antar ke rumah', 'Perumahan Baloi Impian Blok B2 No. 14, Kel. Baloi Permai, Kec. Batam Kota, Kota Batam, Kepulauan Riau 29432', -6.1754000, 106.8272000, '6281200000006', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 09:00:00', 'buka', '2026-12-15 02:00:00', '2026-12-23 10:14:46'),
+(9, 17, 'Depot Air Segar', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Kenanga No. 5, Jakarta', -6.1862000, 106.8340000, '6281200000007', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 10:00:00', 'buka', '2026-12-15 03:00:00', '2026-12-23 10:14:47'),
+(10, 18, 'Depot Banyu Bening', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Mawar No. 22, Jakarta', -6.1935000, 106.8219000, '6281200000008', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 11:00:00', 'buka', '2026-12-15 04:00:00', '2026-12-23 10:14:47'),
+(11, 19, 'Depot Sumber Sehat', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Anggrek No. 8, Jakarta', -6.2001000, 106.8451000, '6281200000009', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-16 12:00:00', 'buka', '2026-12-15 05:00:00', '2026-12-23 10:14:47'),
+(12, 20, 'Depot Mata Air', 'Menyediakan isi ulang air galon dan antar ke rumah.', 'Jl. Cempaka No. 15, Jakarta', -6.1689000, 106.8456000, '6281200000010', '08:00 - 20:00', '', NULL, 'ditolak', NULL, 1, '2026-12-24 15:01:52', 'buka', '2026-12-15 06:00:00', '2026-12-24 15:01:52'),
+(13, 22, 'anjay depot', '', 'jalan asal jadi, 001, lubuk minturun, koto tangah, padang, sumatera barat', NULL, NULL, '628123452342', '08:00 - 20:00', 'assets/uploads/depots/ac82a1c2628ac10f32b593c2038f1ed9.jpg', '', 'disetujui', NULL, 1, '2026-12-24 15:01:46', 'buka', '2026-12-24 07:58:43', '2026-12-24 15:06:43'),
+(14, 27, 'depot jaya', '', 'Bengkong Sadai Blok D3 No 15, Kepulauan Riau, Kota Batam, 04, Sadai, Bengkong, KOTA BATAM, Kepulauan Riau', NULL, NULL, '6281268971668', '08:00 - 20:00', '', NULL, 'disetujui', NULL, 1, '2026-12-24 17:30:14', 'buka', '2026-12-24 10:29:22', '2026-12-24 17:30:14'),
+(15, 29, 'depot nanda', 'apa aja kek', 'Bengkong Sadai Blok D3 No 15, Kepulauan Riau, Kota Batam, 04, Sepanjang Jaya, Bengkong, KOTA BATAM, Kepulauan Riau', NULL, NULL, '6281276896668', '08:00 - 20:00', 'assets/uploads/depots/800d999113b94cb191a36dd6a0826d7a.jpg', 'assets/uploads/qris/ec899106710dcfb1bb0464c6632321b7.jpg', 'disetujui', NULL, 1, '2026-12-24 21:11:32', 'buka', '2026-12-24 13:28:21', '2026-12-27 13:42:11');
 
 -- --------------------------------------------------------
 
@@ -138,6 +136,9 @@ CREATE TABLE `pengingat` (
   `saluran_whatsapp` tinyint(1) NOT NULL DEFAULT '1',
   `saluran_aplikasi` tinyint(1) NOT NULL DEFAULT '1',
   `waktu_pengingat` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1 Hari',
+  `jadwal_berikutnya` datetime DEFAULT NULL,
+  `sekali` tinyint(1) NOT NULL DEFAULT '0',
+  `app_pending` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
