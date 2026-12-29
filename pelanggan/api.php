@@ -942,6 +942,7 @@ if ($action === 'profil_update') {
     $email = strtolower(trim((string) ($payload['email'] ?? '')));
     $noHp = normalize_whatsapp((string) ($payload['no_hp'] ?? ''));
     $alamat = trim((string) ($payload['alamat'] ?? ''));
+    $jumlahGalonRaw = isset($payload['jumlah_galon']) ? trim((string) $payload['jumlah_galon']) : (string) ($user['jumlah_galon'] ?? 1);
     $password = (string) ($payload['password'] ?? '');
     $confirm = (string) ($payload['password_confirmation'] ?? '');
 
@@ -954,6 +955,10 @@ if ($action === 'profil_update') {
     if (!is_valid_whatsapp($noHp)) {
         json_response(['success' => false, 'message' => 'Nomor WhatsApp / HP tidak valid.'], 422);
     }
+    if (!ctype_digit($jumlahGalonRaw) || (int) $jumlahGalonRaw < 0 || (int) $jumlahGalonRaw > 100) {
+        json_response(['success' => false, 'message' => 'Jumlah galon yang dimiliki harus antara 0 sampai 100.'], 422);
+    }
+    $jumlahGalon = (int) $jumlahGalonRaw;
     if ($password !== '') {
         if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $password)) {
             json_response(['success' => false, 'message' => 'Password baru minimal 8 karakter dan memuat huruf serta angka.'], 422);
@@ -968,15 +973,15 @@ if ($action === 'profil_update') {
             $hashed = password_hash($password, PASSWORD_DEFAULT);
             $stmt = mysqli_prepare(
                 $conn,
-                'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, password = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
+                'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, jumlah_galon = ?, password = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
             );
-            mysqli_stmt_bind_param($stmt, 'sssssi', $nama, $email, $noHp, $alamat, $hashed, $userId);
+            mysqli_stmt_bind_param($stmt, 'ssssisi', $nama, $email, $noHp, $alamat, $jumlahGalon, $hashed, $userId);
         } else {
             $stmt = mysqli_prepare(
                 $conn,
-                'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
+                'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, jumlah_galon = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
             );
-            mysqli_stmt_bind_param($stmt, 'ssssi', $nama, $email, $noHp, $alamat, $userId);
+            mysqli_stmt_bind_param($stmt, 'ssssii', $nama, $email, $noHp, $alamat, $jumlahGalon, $userId);
         }
         mysqli_stmt_execute($stmt);
         mysqli_stmt_close($stmt);
@@ -987,7 +992,7 @@ if ($action === 'profil_update') {
         json_response([
             'success' => true,
             'message' => 'Perubahan profil berhasil disimpan.',
-            'user' => ['nama' => $nama, 'email' => $email, 'no_hp' => $noHp, 'alamat' => $alamat],
+            'user' => ['nama' => $nama, 'email' => $email, 'no_hp' => $noHp, 'alamat' => $alamat, 'jumlah_galon' => $jumlahGalon],
         ]);
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() === 1062) {

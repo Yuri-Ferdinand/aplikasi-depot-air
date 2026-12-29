@@ -39,6 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
         'galon' => trim((string) ($_POST['harga_galon'] ?? '')),
         'gas' => trim((string) ($_POST['harga_gas'] ?? '')),
     ];
+    $password = (string) ($_POST['password'] ?? '');
+    $confirm = (string) ($_POST['password_confirmation'] ?? '');
 
     if (!verify_csrf($csrf)) {
         $error = 'Token keamanan tidak valid. Muat ulang halaman lalu coba kembali.';
@@ -54,6 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
         $error = 'Format jam buka / tutup tidak valid.';
     } elseif (!ctype_digit($hargaBaru['galon']) || !ctype_digit($hargaBaru['gas'])) {
         $error = 'Harga galon dan gas harus berupa angka bulat, minimal 0.';
+    } elseif ($password !== '' && !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $password)) {
+        $error = 'Password baru minimal 8 karakter dan memuat huruf serta angka.';
+    } elseif ($password !== '' && $password !== $confirm) {
+        $error = 'Konfirmasi password baru tidak sama.';
     } else {
         $fotoUpload = safe_upload_image($_FILES['foto_usaha'] ?? [], 'depots');
         $qrisUpload = safe_upload_image($_FILES['qris_image'] ?? [], 'qris');
@@ -119,6 +125,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                         $updatedProduk[$jenis] = ['id' => $newProdId, 'harga' => $harga];
                     }
                 }
+
+                if ($password !== '') {
+                    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+                    $pwStmt = mysqli_prepare(
+                        $conn,
+                        'UPDATE users SET password = ?, updated_at = NOW() WHERE id = ? AND role = "depot"'
+                    );
+                    mysqli_stmt_bind_param($pwStmt, 'si', $hashedPassword, $ownerId);
+                    mysqli_stmt_execute($pwStmt);
+                    mysqli_stmt_close($pwStmt);
+                }
                 mysqli_commit($conn);
 
                 $produk = $updatedProduk;
@@ -131,7 +148,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                 $depot['foto_usaha'] = $newFotoPath;
                 $depot['qris_image'] = $newQrisPath;
 
-                $success = 'Perubahan profil depot berhasil disimpan.';
+                $success = $password !== ''
+                    ? 'Perubahan profil depot dan password akun berhasil disimpan.'
+                    : 'Perubahan profil depot berhasil disimpan.';
             } catch (Throwable $e) {
                 mysqli_rollback($conn);
                 error_log('[depot/profil] ' . $e->getMessage());
@@ -300,6 +319,28 @@ include __DIR__ . '/../layouts/header.php';
               <img src="<?= e(APP_BASE_URL . '/' . ltrim($depot['qris_image'], '/')) ?>" alt="QRIS saat ini" class="img-thumbnail w-50">
             </div>
             <?php endif; ?>
+          </div>
+        </div>
+      </div>
+
+      <div class="hf-profile-section">
+        <div class="hf-profile-section-head">
+          <span class="hf-profile-section-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+          <div>
+            <h2>Keamanan Akun</h2>
+            <p>Buat password baru untuk akun depot. Kosongkan jika tidak ingin mengganti password.</p>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="password" class="hf-label">Password baru</label>
+            <input type="password" id="password" name="password" class="hf-input" minlength="8" autocomplete="new-password" placeholder="Kosongkan jika tetap">
+            <span class="hf-field-help">Minimal 8 karakter (kombinasi huruf dan angka).</span>
+          </div>
+          <div class="col-md-6">
+            <label for="password_confirmation" class="hf-label">Konfirmasi password baru</label>
+            <input type="password" id="password_confirmation" name="password_confirmation" class="hf-input" minlength="8" autocomplete="new-password" placeholder="Ulangi password baru">
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     no_hp VARCHAR(25) NOT NULL DEFAULT '',
     alamat TEXT NULL,
+    jumlah_galon INT UNSIGNED NOT NULL DEFAULT 1,
     role ENUM('pelanggan', 'depot', 'admin') NOT NULL DEFAULT 'pelanggan',
     aktif TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

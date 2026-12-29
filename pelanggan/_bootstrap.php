@@ -22,7 +22,7 @@ function pelanggan_context(mysqli $conn, bool $isApi = false): array
     }
 
     $userId = (int) $_SESSION['user_id'];
-    $stmt = mysqli_prepare($conn, 'SELECT id, nama, email, no_hp, alamat, role, aktif, created_at FROM users WHERE id = ? LIMIT 1');
+    $stmt = mysqli_prepare($conn, 'SELECT id, nama, email, no_hp, alamat, jumlah_galon, role, aktif, created_at FROM users WHERE id = ? LIMIT 1');
     mysqli_stmt_bind_param($stmt, 'i', $userId);
     mysqli_stmt_execute($stmt);
     $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));

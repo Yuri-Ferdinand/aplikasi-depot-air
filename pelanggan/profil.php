@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim((string) ($_POST['email'] ?? '')));
     $noHp = normalize_whatsapp((string) ($_POST['no_hp'] ?? ''));
     $alamat = trim((string) ($_POST['alamat'] ?? ''));
+    $jumlahGalonRaw = trim((string) ($_POST['jumlah_galon'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
     $confirm = (string) ($_POST['password_confirmation'] ?? '');
 
@@ -25,25 +26,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Format email tidak valid.';
     } elseif (!is_valid_whatsapp($noHp)) {
         $error = 'Nomor WhatsApp / HP tidak valid. Contoh: 081234567890.';
+    } elseif (!ctype_digit($jumlahGalonRaw) || (int) $jumlahGalonRaw < 0 || (int) $jumlahGalonRaw > 100) {
+        $error = 'Jumlah galon yang dimiliki harus berupa angka bulat antara 0 sampai 100.';
     } elseif ($password !== '' && !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $password)) {
         $error = 'Password baru minimal 8 karakter dan memuat huruf serta angka.';
     } elseif ($password !== '' && $password !== $confirm) {
         $error = 'Konfirmasi password baru tidak sama.';
     } else {
+        $jumlahGalon = (int) $jumlahGalonRaw;
         try {
             if ($password !== '') {
                 $hashed = password_hash($password, PASSWORD_DEFAULT);
                 $stmt = mysqli_prepare(
                     $conn,
-                    'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, password = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
+                    'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, jumlah_galon = ?, password = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
                 );
-                mysqli_stmt_bind_param($stmt, 'sssssi', $nama, $email, $noHp, $alamat, $hashed, $userId);
+                mysqli_stmt_bind_param($stmt, 'ssssisi', $nama, $email, $noHp, $alamat, $jumlahGalon, $hashed, $userId);
             } else {
                 $stmt = mysqli_prepare(
                     $conn,
-                    'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
+                    'UPDATE users SET nama = ?, email = ?, no_hp = ?, alamat = ?, jumlah_galon = ?, updated_at = NOW() WHERE id = ? AND role = "pelanggan"'
                 );
-                mysqli_stmt_bind_param($stmt, 'ssssi', $nama, $email, $noHp, $alamat, $userId);
+                mysqli_stmt_bind_param($stmt, 'ssssii', $nama, $email, $noHp, $alamat, $jumlahGalon, $userId);
             }
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
@@ -54,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user['email'] = $email;
             $user['no_hp'] = $noHp;
             $user['alamat'] = $alamat;
+            $user['jumlah_galon'] = $jumlahGalon;
             $success = 'Perubahan profil berhasil disimpan.';
         } catch (mysqli_sql_exception $e) {
             if ($e->getCode() === 1062) {
@@ -128,6 +133,12 @@ include __DIR__ . '/../layouts/header.php';
         <textarea class="hf-input" id="alamat" name="alamat" rows="3" maxlength="255"><?= e($user['alamat'] ?? '') ?></textarea>
       </div>
 
+      <div class="hf-field">
+        <label class="hf-label" for="jumlah_galon">Jumlah galon yang dimiliki</label>
+        <input class="hf-input" type="number" id="jumlah_galon" name="jumlah_galon" min="0" max="100" step="1" value="<?= e((string) ($user['jumlah_galon'] ?? 1)) ?>" required>
+        <span class="hf-field-help">Jumlah total galon yang Anda miliki saat ini (0–100).</span>
+      </div>
+
       <div class="hf-form-grid-2">
         <div class="hf-field">
           <label class="hf-label" for="password">Password baru</label>
@@ -151,7 +162,11 @@ include __DIR__ . '/../layouts/header.php';
     <div class="hf-profile-avatar-lg" aria-hidden="true"><?= e($avatarInitial) ?></div>
     <span class="hf-eyebrow">Akun Pelanggan</span>
     <h2 class="h5 fw-bold mb-1"><?= e($user['nama']) ?></h2>
-    <p class="text-muted small mb-0"><?= e($user['email']) ?></p>
+    <p class="text-muted small mb-3"><?= e($user['email']) ?></p>
+    <span class="hf-badge is-primary">
+      <i class="bi bi-droplet-fill" aria-hidden="true"></i>
+      <?= (int) ($user['jumlah_galon'] ?? 1) ?> Galon Dimiliki
+    </span>
   </aside>
 </div>
 

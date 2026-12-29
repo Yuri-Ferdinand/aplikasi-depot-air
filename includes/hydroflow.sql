@@ -344,6 +344,7 @@ CREATE TABLE `users` (
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `no_hp` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `alamat` text COLLATE utf8mb4_unicode_ci,
+  `jumlah_galon` int UNSIGNED NOT NULL DEFAULT '1',
   `role` enum('pelanggan','depot','admin') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pelanggan',
   `aktif` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -132,9 +132,9 @@ if ($method === 'GET') {
             $types .= 'ssss';
         }
 
-        $sql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman
-                    , p.metode_pembayaran, p.total, p.status, p.created_at,
-                    u.nama AS pelanggan_nama
+        $sql = 'SELECT p.id, p.kode_pesanan, p.nama_penerima, p.alamat_pengiriman,
+                       p.metode_pembayaran, p.total, p.status, p.created_at,
+                       u.nama AS pelanggan_nama
                 FROM pesanan p
                 LEFT JOIN users u ON u.id = p.pelanggan_id
                 WHERE ' . implode(' AND ', $where) . '

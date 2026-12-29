@@ -244,7 +244,7 @@ include __DIR__ . '/../layouts/header.php';
       <tbody id="tableBody">
         <?php if ($pengiriman === []): ?>
         <tr>
-          <td colspan="8" class="hf-empty">Tidak ada data pengiriman yang cocok.</td>
+          <td colspan="7" class="hf-empty">Tidak ada data pengiriman yang cocok.</td>
         </tr>
         <?php else: ?>
         <?php foreach ($pengiriman as $p): ?>

@@ -257,7 +257,7 @@ include __DIR__ . '/../layouts/header.php';
       <tbody id="tableBody">
         <?php if ($riwayat === []): ?>
         <tr>
-          <td colspan="9" class="hf-empty">Tidak ada riwayat pengiriman untuk filter ini.</td>
+          <td colspan="8" class="hf-empty">Tidak ada riwayat pengiriman untuk filter ini.</td>
         </tr>
         <?php else: ?>
         <?php foreach ($riwayat as $r): ?>

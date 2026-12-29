@@ -38,9 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (trim((string) ($_POST['alamat'] ?? '')) === '') {
         $error = 'Alamat detail wajib diisi.';
     } else {
+        $jumlahGalon = max(0, min(100, (int) ($_POST['galon'] ?? 1)));
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, role, aktif) VALUES (?, ?, ?, ?, ?, "pelanggan", 1)');
-        mysqli_stmt_bind_param($stmt, 'sssss', $name, $email, $hashedPassword, $phone, $address);
+        $stmt = mysqli_prepare($conn, 'INSERT INTO users (nama, email, password, no_hp, alamat, jumlah_galon, role, aktif) VALUES (?, ?, ?, ?, ?, ?, "pelanggan", 1)');
+        mysqli_stmt_bind_param($stmt, 'sssssi', $name, $email, $hashedPassword, $phone, $address, $jumlahGalon);
 
         try {
             mysqli_stmt_execute($stmt);
