@@ -91,7 +91,7 @@ try {
         $rStmt = mysqli_prepare(
           $conn,
           'SELECT jenis, nama_item, jumlah, frekuensi_hari, pemakaian_harian, sisa_stok, mode,
-          saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at,
+          saluran_aplikasi, waktu_pengingat, updated_at,
           jadwal_berikutnya, TIMESTAMPDIFF(SECOND, NOW(), jadwal_berikutnya) AS sisa_detik
           FROM pengingat
           WHERE pelanggan_id = ? AND jenis = "galon"
@@ -183,7 +183,6 @@ $inlineScript = <<<JS
       frequency: Number(freq.value) || 1,
       daily_usage: 1,
       remaining_stock: 0,
-      saluran_whatsapp: false,
       saluran_aplikasi: true,
       reminder_time: '1 Hari',
       tes5: freq.value === '5m',

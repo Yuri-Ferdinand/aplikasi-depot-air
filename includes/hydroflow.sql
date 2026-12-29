@@ -133,12 +133,10 @@ CREATE TABLE `pengingat` (
   `pemakaian_harian` int UNSIGNED NOT NULL DEFAULT '1',
   `sisa_stok` int UNSIGNED NOT NULL DEFAULT '0',
   `mode` enum('manual','auto') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual',
-  `saluran_whatsapp` tinyint(1) NOT NULL DEFAULT '1',
   `saluran_aplikasi` tinyint(1) NOT NULL DEFAULT '1',
   `waktu_pengingat` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1 Hari',
   `jadwal_berikutnya` datetime DEFAULT NULL,
   `sekali` tinyint(1) NOT NULL DEFAULT '0',
-  `app_pending` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -147,9 +145,9 @@ CREATE TABLE `pengingat` (
 -- Dumping data for table `pengingat`
 --
 
-INSERT INTO `pengingat` (`id`, `pelanggan_id`, `jenis`, `nama_item`, `jumlah`, `liter`, `frekuensi_hari`, `pemakaian_harian`, `sisa_stok`, `mode`, `saluran_whatsapp`, `saluran_aplikasi`, `waktu_pengingat`, `created_at`, `updated_at`) VALUES
-(1, 11, 'galon', 'Air Galon', 1, NULL, 1, 1, 1, 'auto', 1, 1, '1 Hari', '2026-12-24 15:09:37', '2026-12-24 15:09:49'),
-(2, 28, 'galon', 'Air Galon', 1, NULL, 2, 7, 1, 'manual', 1, 1, '1 Hari', '2026-12-24 21:02:14', '2026-12-24 21:02:41');
+INSERT INTO `pengingat` (`id`, `pelanggan_id`, `jenis`, `nama_item`, `jumlah`, `liter`, `frekuensi_hari`, `pemakaian_harian`, `sisa_stok`, `mode`, `saluran_aplikasi`, `waktu_pengingat`, `created_at`, `updated_at`) VALUES
+(1, 11, 'galon', 'Air Galon', 1, NULL, 1, 1, 1, 'auto', 1, '1 Hari', '2026-12-24 15:09:37', '2026-12-24 15:09:49'),
+(2, 28, 'galon', 'Air Galon', 1, NULL, 2, 7, 1, 'manual', 1, '1 Hari', '2026-12-24 21:02:14', '2026-12-24 21:02:41');
 
 -- --------------------------------------------------------
 
@@ -172,10 +170,10 @@ CREATE TABLE `pengingat_riwayat` (
 --
 
 INSERT INTO `pengingat_riwayat` (`id`, `pelanggan_id`, `pengingat_id`, `jenis`, `saluran`, `status`, `created_at`) VALUES
-(1, 11, 1, 'Air Galon', 'WhatsApp & Aplikasi', 'Dijadwalkan', '2026-12-24 15:09:37'),
-(2, 11, 1, 'Air Galon', 'WhatsApp & Aplikasi', 'Dijadwalkan', '2026-12-24 15:09:49'),
-(3, 28, 2, 'Air Galon', 'WhatsApp & Aplikasi', 'Dijadwalkan', '2026-12-24 21:02:14'),
-(4, 28, 2, 'Air Galon', 'WhatsApp & Aplikasi', 'Dijadwalkan', '2026-12-24 21:02:41');
+(1, 11, 1, 'Air Galon', 'Aplikasi', 'Dijadwalkan', '2026-12-24 15:09:37'),
+(2, 11, 1, 'Air Galon', 'Aplikasi', 'Dijadwalkan', '2026-12-24 15:09:49'),
+(3, 28, 2, 'Air Galon', 'Aplikasi', 'Dijadwalkan', '2026-12-24 21:02:14'),
+(4, 28, 2, 'Air Galon', 'Aplikasi', 'Dijadwalkan', '2026-12-24 21:02:41');
 
 -- --------------------------------------------------------
 

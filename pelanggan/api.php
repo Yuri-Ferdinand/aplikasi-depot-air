@@ -241,7 +241,7 @@ if ($method === 'GET') {
         $stmt = mysqli_prepare(
             $conn,
             'SELECT id, jenis, nama_item, jumlah, liter, frekuensi_hari, pemakaian_harian,
-                    sisa_stok, mode, saluran_whatsapp, saluran_aplikasi, waktu_pengingat, updated_at
+                    sisa_stok, mode, saluran_aplikasi, waktu_pengingat, updated_at
              FROM pengingat WHERE pelanggan_id = ? ORDER BY id ASC'
         );
         mysqli_stmt_bind_param($stmt, 'i', $userId);
@@ -783,7 +783,6 @@ if ($action === 'pengingat_simpan') {
     $frequency = isset($payload['frequency']) && is_numeric($payload['frequency']) ? (int) $payload['frequency'] : 0;
     $dailyUsage = isset($payload['daily_usage']) && is_numeric($payload['daily_usage']) ? (int) $payload['daily_usage'] : 1;
     $remainingStock = isset($payload['remaining_stock']) && is_numeric($payload['remaining_stock']) ? (int) $payload['remaining_stock'] : 0;
-    $saluranWa = !empty($payload['saluran_whatsapp']) ? 1 : 0;
     $saluranApp = !empty($payload['saluran_aplikasi']) ? 1 : 0;
     $waktu = trim((string) ($payload['reminder_time'] ?? '1 Hari'));
     $allowedTimes = ['1 Hari', '2 Hari', '3 Hari'];
@@ -817,18 +816,17 @@ if ($action === 'pengingat_simpan') {
             $conn,
             'UPDATE pengingat
              SET jumlah = ?, frekuensi_hari = ?, pemakaian_harian = ?, sisa_stok = ?, mode = ?,
-                 saluran_whatsapp = ?, saluran_aplikasi = ?, waktu_pengingat = ?, updated_at = NOW()
+                 saluran_aplikasi = ?, waktu_pengingat = ?, updated_at = NOW()
              WHERE id = ? AND pelanggan_id = ?'
         );
         mysqli_stmt_bind_param(
             $uStmt,
-            'iiiisiisii',
+            'iiiisisii',
             $jumlah,
             $frek,
             $dailyUsage,
             $remainingStock,
             $mode,
-            $saluranWa,
             $saluranApp,
             $waktu,
             $pid,
@@ -841,19 +839,18 @@ if ($action === 'pengingat_simpan') {
             $conn,
             'INSERT INTO pengingat
              (pelanggan_id, jenis, nama_item, jumlah, frekuensi_hari, pemakaian_harian, sisa_stok,
-              mode, saluran_whatsapp, saluran_aplikasi, waktu_pengingat, created_at, updated_at)
-             VALUES (?, "galon", "Air Galon", ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())'
+              mode, saluran_aplikasi, waktu_pengingat, created_at, updated_at)
+             VALUES (?, "galon", "Air Galon", ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())'
         );
         mysqli_stmt_bind_param(
             $iStmt,
-            'iiiiisiis',
+            'iiiiisis',
             $userId,
             $jumlah,
             $frek,
             $dailyUsage,
             $remainingStock,
             $mode,
-            $saluranWa,
             $saluranApp,
             $waktu
         );
@@ -863,7 +860,7 @@ if ($action === 'pengingat_simpan') {
     }
 
     // Catat riwayat penjadwalan pengingat
-    $saluranLabel = ($saluranWa && $saluranApp) ? 'WhatsApp & Aplikasi' : ($saluranWa ? 'WhatsApp' : ($saluranApp ? 'Aplikasi' : 'Nonaktif'));
+    $saluranLabel = $saluranApp ? 'Aplikasi' : 'Nonaktif';
     $rStmt = mysqli_prepare(
         $conn,
         'INSERT INTO pengingat_riwayat (pelanggan_id, pengingat_id, jenis, saluran, status, created_at)
