@@ -27,6 +27,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $jamBuka = trim((string) ($_POST['jam_buka'] ?? '08:00'));
     $jamTutup = trim((string) ($_POST['jam_tutup'] ?? '20:00'));
     $hours = $jamBuka . ' - ' . $jamTutup;
+    $latRaw = trim((string) ($_POST['latitude'] ?? ''));
+    $lngRaw = trim((string) ($_POST['longitude'] ?? ''));
+    $latitude = is_numeric($latRaw) ? (float) $latRaw : null;
+    $longitude = is_numeric($lngRaw) ? (float) $lngRaw : null;
+    $hasValidCoords = $latitude !== null
+        && $longitude !== null
+        && $latitude >= -90.0 && $latitude <= 90.0
+        && $longitude >= -180.0 && $longitude <= 180.0
+        && !($latitude === 0.0 && $longitude === 0.0);
     $galonPrice = isset($_POST['harga_galon']) && is_numeric($_POST['harga_galon']) ? (int) $_POST['harga_galon'] : -1;
     $gasPrice = isset($_POST['harga_gas']) && is_numeric($_POST['harga_gas']) ? (int) $_POST['harga_gas'] : -1;
 
@@ -42,6 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Nomor WhatsApp depot tidak valid.';
     } elseif ($address === '') {
         $error = 'Alamat depot wajib diisi.';
+    } elseif (!$hasValidCoords) {
+        $error = 'Silakan pilih titik lokasi depot Anda pada peta.';
     } elseif ($galonPrice < 0 || $gasPrice < 0) {
         $error = 'Harga galon dan gas tidak boleh bernilai negatif.';
     } else {
@@ -57,9 +68,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = mysqli_prepare(
                 $conn,
                 'INSERT INTO depots (owner_id, nama_depot, deskripsi, alamat, latitude, longitude, no_telepon, jam_operasional, foto_usaha, status_verifikasi, status_operasional)
-                 VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, "", "menunggu", "buka")'
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, "", "menunggu", "buka")'
             );
-            mysqli_stmt_bind_param($stmt, 'isssss', $ownerId, $depotName, $description, $address, $phone, $hours);
+            mysqli_stmt_bind_param($stmt, 'isssddss', $ownerId, $depotName, $description, $address, $latitude, $longitude, $phone, $hours);
             mysqli_stmt_execute($stmt);
             $depotId = (int) mysqli_insert_id($conn);
             mysqli_stmt_close($stmt);
@@ -89,6 +100,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $pageTitle = 'Registrasi Depot';
 $layout = 'auth';
+$extraStyles = [
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css',
+];
+$extraScripts = [
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js',
+    APP_BASE_URL . '/assets/js/depot-map.js',
+];
 include __DIR__ . '/../layouts/header.php';
 ?>
 
@@ -238,22 +256,30 @@ include __DIR__ . '/../layouts/header.php';
       <div class="hf-form-grid-2">
         <div class="hf-field">
           <label class="hf-label" for="provinsi">Provinsi <span class="hf-req">*</span></label>
-          <input type="text" id="provinsi" name="provinsi" class="hf-input" placeholder="Kepulauan Riau" value="<?= e($_POST['provinsi'] ?? '') ?>" required>
+          <select id="provinsi" name="provinsi" class="form-select" data-initial-value="<?= e($_POST['provinsi'] ?? '') ?>" required>
+            <option value="">Memuat provinsi...</option>
+          </select>
           <span class="hf-field-error" data-depot-err="provinsi"></span>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="kota">Kota / Kabupaten <span class="hf-req">*</span></label>
-          <input type="text" id="kota" name="kota" class="hf-input" placeholder="Batam" value="<?= e($_POST['kota'] ?? '') ?>" required>
+          <select id="kota" name="kota" class="form-select" data-initial-value="<?= e($_POST['kota'] ?? '') ?>" required disabled>
+            <option value="">Pilih kota / kabupaten</option>
+          </select>
           <span class="hf-field-error" data-depot-err="kota"></span>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="kecamatan">Kecamatan <span class="hf-req">*</span></label>
-          <input type="text" id="kecamatan" name="kecamatan" class="hf-input" placeholder="Batam Kota" value="<?= e($_POST['kecamatan'] ?? '') ?>" required>
+          <select id="kecamatan" name="kecamatan" class="form-select" data-initial-value="<?= e($_POST['kecamatan'] ?? '') ?>" required disabled>
+            <option value="">Pilih kecamatan</option>
+          </select>
           <span class="hf-field-error" data-depot-err="kecamatan"></span>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="kelurahan">Kelurahan <span class="hf-req">*</span></label>
-          <input type="text" id="kelurahan" name="kelurahan" class="hf-input" placeholder="Belian" value="<?= e($_POST['kelurahan'] ?? '') ?>" required>
+          <select id="kelurahan" name="kelurahan" class="form-select" data-initial-value="<?= e($_POST['kelurahan'] ?? '') ?>" required disabled>
+            <option value="">Pilih kelurahan</option>
+          </select>
           <span class="hf-field-error" data-depot-err="kelurahan"></span>
         </div>
       </div>
@@ -268,6 +294,31 @@ include __DIR__ . '/../layouts/header.php';
           <textarea id="alamat_detail" name="alamat_detail" class="hf-input" rows="2" maxlength="255" placeholder="Nama jalan, nomor bangunan / toko, patokan lokasi" required><?= e($_POST['alamat_detail'] ?? '') ?></textarea>
           <span class="hf-field-error" data-depot-err="alamat_detail"></span>
         </div>
+      </div>
+
+      <div class="hf-field">
+        <span class="hf-label">Titik lokasi depot pada peta <span class="hf-req">*</span></span>
+        <div class="hf-map-picker" data-depot-map-picker>
+          <div class="hf-map-toolbar">
+            <span class="small text-muted">Klik pada peta atau geser pin ke lokasi tepat depot Anda.</span>
+            <button type="button" class="hf-btn hf-btn-outline hf-btn-sm" data-map-locate>
+              <i class="bi bi-crosshair" aria-hidden="true"></i> Gunakan lokasi saya
+            </button>
+          </div>
+          <div class="hf-map-canvas" data-map-canvas aria-label="Peta pilih lokasi depot"></div>
+          <div class="hf-map-coords">
+            <div>
+              <label class="hf-label" for="latitude">Latitude</label>
+              <input type="text" id="latitude" name="latitude" class="hf-input" data-map-lat readonly placeholder="Belum dipilih" value="<?= e($_POST['latitude'] ?? '') ?>" required>
+            </div>
+            <div>
+              <label class="hf-label" for="longitude">Longitude</label>
+              <input type="text" id="longitude" name="longitude" class="hf-input" data-map-lng readonly placeholder="Belum dipilih" value="<?= e($_POST['longitude'] ?? '') ?>" required>
+            </div>
+          </div>
+          <div class="hf-map-status" data-map-status aria-live="polite"></div>
+        </div>
+        <span class="hf-field-error" data-depot-err="lokasi_peta"></span>
       </div>
 
       <div class="hf-reg-actions">

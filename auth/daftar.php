@@ -190,19 +190,19 @@ include __DIR__ . '/../layouts/header.php';
       <div class="hf-form-grid-2">
         <div class="hf-field">
           <label class="hf-label" for="prov">Provinsi</label>
-          <select class="form-select" id="prov" name="prov"></select>
+          <select class="form-select" id="prov" name="prov" data-initial-value="<?= e($old('prov')) ?>"></select>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="kota">Kota / Kabupaten</label>
-          <select class="form-select" id="kota" name="kota"></select>
+          <select class="form-select" id="kota" name="kota" data-initial-value="<?= e($old('kota')) ?>"></select>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="kec">Kecamatan</label>
-          <select class="form-select" id="kec" name="kec"></select>
+          <select class="form-select" id="kec" name="kec" data-initial-value="<?= e($old('kec')) ?>"></select>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="kel">Kelurahan</label>
-          <select class="form-select" id="kel" name="kel"></select>
+          <select class="form-select" id="kel" name="kel" data-initial-value="<?= e($old('kel')) ?>"></select>
         </div>
         <div class="hf-field">
           <label class="hf-label" for="rt">RT / RW</label>

@@ -881,3 +881,48 @@ body.hf-auth-body { min-height: 100vh; background: var(--hf-bg); display: flex; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.hf-map-picker {
+  border: 1px solid var(--hf-border, #dbe3ef);
+  border-radius: 14px;
+  padding: 0.9rem;
+  background: #f8fafc;
+}
+.hf-map-picker.is-invalid {
+  border-color: #dc3545;
+}
+.hf-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+.hf-map-canvas {
+  width: 100%;
+  height: 300px;
+  border-radius: 10px;
+  border: 1px solid var(--hf-border, #dbe3ef);
+  background: #e2e8f0;
+  z-index: 1;
+}
+.hf-map-coords {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+.hf-map-status {
+  font-size: 0.82rem;
+  color: #475569;
+  margin-top: 0.5rem;
+  min-height: 1.2em;
+}
+.hf-map-status.is-error {
+  color: #dc3545;
+}
+@media (max-width: 575.98px) {
+  .hf-map-canvas { height: 240px; }
+  .hf-map-coords { grid-template-columns: 1fr; }
+}

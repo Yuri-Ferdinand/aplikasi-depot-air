@@ -13,75 +13,142 @@ authSelectAll('[data-show]').forEach(button => {
   });
 });
 
-// Customer registration form
-const customerRegistrationForm = document.getElementById('reg');
+const EMSIFA_BASE_URL = 'https://www.emsifa.com/api-wilayah-indonesia/v2';
 
-if (customerRegistrationForm) {
-  const addressOptions = {
-    'Kepulauan Riau': {
-      Batam: {
-        'Batam Kota': ['Belian', 'Taman Baloi'],
-        Sekupang: ['Tanjung Pinggir', 'Patam Lestari'],
-      },
-      Tanjungpinang: {
-        'Bukit Bestari': ['Tanjungpinang Timur'],
-      },
-    },
-  };
+/**
+ * Initializes cascading Indonesian region selects (provinsi -> kota -> kecamatan -> kelurahan)
+ * using the Emsifa v2 static JSON API. Option values store region names while data-id stores IDs.
+ */
+function initEmsifaAddressCascade(selects) {
+  const { province, city, district, village } = selects;
+  if (!province || !city || !district || !village) return;
 
-  const addressSelects = {
-    province: document.getElementById('prov'),
-    city: document.getElementById('kota'),
-    district: document.getElementById('kec'),
-    village: document.getElementById('kel'),
-  };
-
-  const addressSelectLabels = {
+  const labels = {
     province: 'provinsi',
     city: 'kota / kabupaten',
     district: 'kecamatan',
     village: 'kelurahan',
   };
 
-  function fillAddressSelect(selectName, options) {
-    const select = addressSelects[selectName];
-    if (!select) return;
+  function resetSelect(selectEl, placeholderText, disabled = true) {
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = `Pilih ${addressSelectLabels[selectName]}`;
-    select.replaceChildren(placeholder);
+    placeholder.textContent = placeholderText;
+    selectEl.replaceChildren(placeholder);
+    selectEl.disabled = disabled;
+  }
 
-    options.forEach(optionText => {
+  function populateSelect(selectEl, items, labelKey, initialValue = '') {
+    resetSelect(selectEl, `Pilih ${labels[labelKey]}`, false);
+    items.forEach(item => {
       const option = document.createElement('option');
-      option.textContent = optionText;
-      select.appendChild(option);
+      option.value = item.name;
+      option.textContent = item.name;
+      option.dataset.id = item.id;
+      if (initialValue && item.name.toLowerCase() === initialValue.toLowerCase()) {
+        option.selected = true;
+      }
+      selectEl.appendChild(option);
     });
   }
 
-  function updateCityOptions() {
-    fillAddressSelect('city', Object.keys(addressOptions[addressSelects.province.value] || {}));
-    fillAddressSelect('district', []);
-    fillAddressSelect('village', []);
+  async function fetchRegions(endpoint) {
+    const response = await fetch(`${EMSIFA_BASE_URL}/${endpoint}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
   }
 
-  function updateDistrictOptions() {
-    const province = addressSelects.province.value;
-    const city = addressSelects.city.value;
-    fillAddressSelect('district', Object.keys((addressOptions[province] || {})[city] || {}));
-    fillAddressSelect('village', []);
+  async function loadLevel(selectEl, endpoint, labelKey, initialValue = '') {
+    resetSelect(selectEl, `Memuat ${labels[labelKey]}...`, true);
+    try {
+      const payload = await fetchRegions(endpoint);
+      const items = Array.isArray(payload)
+        ? payload
+        : (Array.isArray(payload?.data) ? payload.data : []);
+      populateSelect(selectEl, items, labelKey, initialValue);
+    } catch (error) {
+      console.error(`[Emsifa API] Gagal memuat ${labels[labelKey]}:`, error);
+      resetSelect(selectEl, `Gagal memuat ${labels[labelKey]}`, false);
+    }
   }
 
-  function updateVillageOptions() {
-    const province = addressSelects.province.value;
-    const city = addressSelects.city.value;
-    const district = addressSelects.district.value;
-    fillAddressSelect('village', ((addressOptions[province] || {})[city] || {})[district] || []);
+  function getSelectedId(selectEl) {
+    const selected = selectEl.options[selectEl.selectedIndex];
+    return selected?.dataset?.id || '';
   }
 
-  fillAddressSelect('province', Object.keys(addressOptions));
-  addressSelects.province?.addEventListener('change', updateCityOptions);
-  addressSelects.city?.addEventListener('change', updateDistrictOptions);
-  addressSelects.district?.addEventListener('change', updateVillageOptions);
+  async function handleProvinceChange(preserveInitial = false) {
+    const provId = getSelectedId(province);
+    resetSelect(city, `Pilih ${labels.city}`, true);
+    resetSelect(district, `Pilih ${labels.district}`, true);
+    resetSelect(village, `Pilih ${labels.village}`, true);
+    if (!provId) return;
+
+    const initCity = preserveInitial ? (city.dataset.initialValue || '') : '';
+    await loadLevel(city, `regencies/${encodeURIComponent(provId)}.json`, 'city', initCity);
+    if (preserveInitial && getSelectedId(city)) {
+      await handleCityChange(true);
+    }
+  }
+
+  async function handleCityChange(preserveInitial = false) {
+    const cityId = getSelectedId(city);
+    resetSelect(district, `Pilih ${labels.district}`, true);
+    resetSelect(village, `Pilih ${labels.village}`, true);
+    if (!cityId) return;
+
+    const initDistrict = preserveInitial ? (district.dataset.initialValue || '') : '';
+    await loadLevel(district, `districts/${encodeURIComponent(cityId)}.json`, 'district', initDistrict);
+    if (preserveInitial && getSelectedId(district)) {
+      await handleDistrictChange(true);
+    }
+  }
+
+  async function handleDistrictChange(preserveInitial = false) {
+    const districtId = getSelectedId(district);
+    resetSelect(village, `Pilih ${labels.village}`, true);
+    if (!districtId) return;
+
+    const initVillage = preserveInitial ? (village.dataset.initialValue || '') : '';
+    await loadLevel(village, `villages/${encodeURIComponent(districtId)}.json`, 'village', initVillage);
+  }
+
+  province.addEventListener('change', () => {
+    handleProvinceChange(false);
+  });
+  city.addEventListener('change', () => {
+    handleCityChange(false);
+  });
+  district.addEventListener('change', () => {
+    handleDistrictChange(false);
+  });
+
+  (async () => {
+    resetSelect(city, `Pilih ${labels.city}`, true);
+    resetSelect(district, `Pilih ${labels.district}`, true);
+    resetSelect(village, `Pilih ${labels.village}`, true);
+    const initProv = province.dataset.initialValue || '';
+    await loadLevel(province, 'provinces.json', 'province', initProv);
+    if (getSelectedId(province)) {
+      await handleProvinceChange(true);
+    }
+  })();
+}
+
+// Customer registration form
+const customerRegistrationForm = document.getElementById('reg');
+
+if (customerRegistrationForm) {
+  initEmsifaAddressCascade({
+    province: document.getElementById('prov'),
+    city: document.getElementById('kota'),
+    district: document.getElementById('kec'),
+    village: document.getElementById('kel'),
+  });
 
   // Quantity stepper for galon count
   const galonInput = document.getElementById('galon');
@@ -207,6 +274,13 @@ if (depotRegistrationWizard) {
   const depotStepIndicators = authSelectAll('[data-depot-indicator]');
   const depotDescription = document.getElementById('deskripsi');
   const descriptionCharacterCount = document.getElementById('char-counter');
+
+  initEmsifaAddressCascade({
+    province: document.getElementById('provinsi'),
+    city: document.getElementById('kota'),
+    district: document.getElementById('kecamatan'),
+    village: document.getElementById('kelurahan'),
+  });
   let currentDepotStep = 1;
 
   function setDepotFieldError(fieldName, message) {
@@ -288,7 +362,23 @@ if (depotRegistrationWizard) {
         'alamat_detail',
         depotRegistrationWizard.elements.alamat_detail.value.trim() ? '' : 'Alamat detail depot wajib diisi.'
       );
-      return provOk && kotaOk && kecOk && kelOk && alamatOk;
+      const latVal = Number(depotRegistrationWizard.elements.latitude?.value ?? '');
+      const lngVal = Number(depotRegistrationWizard.elements.longitude?.value ?? '');
+      const coordsOk =
+        depotRegistrationWizard.elements.latitude?.value.trim() !== '' &&
+        depotRegistrationWizard.elements.longitude?.value.trim() !== '' &&
+        Number.isFinite(latVal) &&
+        Number.isFinite(lngVal) &&
+        !(latVal === 0 && lngVal === 0);
+      const mapPickerEl = depotRegistrationWizard.querySelector('[data-depot-map-picker]');
+      if (mapPickerEl) {
+        mapPickerEl.classList.toggle('is-invalid', !coordsOk);
+      }
+      const mapErrEl = authSelectOne('[data-depot-err="lokasi_peta"]');
+      if (mapErrEl) {
+        mapErrEl.textContent = coordsOk ? '' : 'Silakan klik lokasi depot Anda pada peta.';
+      }
+      return provOk && kotaOk && kecOk && kelOk && alamatOk && coordsOk;
     }
 
     if (stepNumber === 4) {
@@ -328,6 +418,10 @@ if (depotRegistrationWizard) {
     });
 
     depotSteps[stepNumber - 1]?.querySelector('h2')?.focus();
+
+    if (stepNumber === 3 && typeof window.refreshDepotMapPickers === 'function') {
+      window.refreshDepotMapPickers();
+    }
   }
 
   function updateDescriptionCharacterCount() {

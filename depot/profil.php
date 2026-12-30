@@ -34,6 +34,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
     $noTelepon = normalize_whatsapp((string) ($_POST['no_telepon'] ?? ''));
     $jamBuka = trim((string) ($_POST['jam_buka'] ?? '07:00'));
     $jamTutup = trim((string) ($_POST['jam_tutup'] ?? '17:00'));
+    $latRaw = trim((string) ($_POST['latitude'] ?? ''));
+    $lngRaw = trim((string) ($_POST['longitude'] ?? ''));
+    $hasCoordInput = $latRaw !== '' || $lngRaw !== '';
+    $newLatitude = $depot['latitude'] !== null ? (float) $depot['latitude'] : null;
+    $newLongitude = $depot['longitude'] !== null ? (float) $depot['longitude'] : null;
+    $coordsValid = true;
+    if ($hasCoordInput) {
+        if (!is_numeric($latRaw) || !is_numeric($lngRaw)) {
+            $coordsValid = false;
+        } else {
+            $latFloat = (float) $latRaw;
+            $lngFloat = (float) $lngRaw;
+            if ($latFloat < -90.0 || $latFloat > 90.0 || $lngFloat < -180.0 || $lngFloat > 180.0 || ($latFloat === 0.0 && $lngFloat === 0.0)) {
+                $coordsValid = false;
+            } else {
+                $newLatitude = $latFloat;
+                $newLongitude = $lngFloat;
+            }
+        }
+    }
     $tutupSementara = isset($_POST['tutup_sementara']);
     $hargaBaru = [
         'galon' => trim((string) ($_POST['harga_galon'] ?? '')),
@@ -50,6 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
         $error = 'Deskripsi maksimal 300 karakter.';
     } elseif ($alamat === '') {
         $error = 'Alamat lengkap wajib diisi.';
+    } elseif (!$coordsValid) {
+        $error = 'Koordinat lokasi depot pada peta tidak valid.';
     } elseif (!is_valid_whatsapp($noTelepon)) {
         $error = 'Nomor telepon depot tidak valid. Gunakan format 08... atau 628...';
     } elseif (!preg_match('/^\d{2}:\d{2}$/', $jamBuka) || !preg_match('/^\d{2}:\d{2}$/', $jamTutup)) {
@@ -81,17 +103,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                 $stmt = mysqli_prepare(
                     $conn,
                     'UPDATE depots
-                     SET nama_depot = ?, deskripsi = ?, alamat = ?, no_telepon = ?,
+                     SET nama_depot = ?, deskripsi = ?, alamat = ?, latitude = ?, longitude = ?, no_telepon = ?,
                          jam_operasional = ?, status_operasional = ?, foto_usaha = ?, qris_image = ?,
                          updated_at = NOW()
                      WHERE id = ? AND owner_id = ?'
                 );
                 mysqli_stmt_bind_param(
                     $stmt,
-                    'ssssssssii',
+                    'sssddsssssii',
                     $namaDepot,
                     $deskripsi,
                     $alamat,
+                    $newLatitude,
+                    $newLongitude,
                     $noTelepon,
                     $jamOperasional,
                     $statusOperasional,
@@ -142,6 +166,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $depot !== null) {
                 $depot['nama_depot'] = $namaDepot;
                 $depot['deskripsi'] = $deskripsi;
                 $depot['alamat'] = $alamat;
+                $depot['latitude'] = $newLatitude;
+                $depot['longitude'] = $newLongitude;
                 $depot['no_telepon'] = $noTelepon;
                 $depot['jam_operasional'] = $jamOperasional;
                 $depot['status_operasional'] = $statusOperasional;
@@ -176,6 +202,13 @@ $verifBadge = match ($depot['status_verifikasi'] ?? '') {
 $pageTitle = 'Edit Profil Depot';
 $layout = 'depot';
 $activeMenu = 'profil';
+$extraStyles = [
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css',
+];
+$extraScripts = [
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js',
+    APP_BASE_URL . '/assets/js/depot-map.js',
+];
 include __DIR__ . '/../layouts/header.php';
 ?>
 
@@ -240,6 +273,31 @@ include __DIR__ . '/../layouts/header.php';
         <div class="hf-field">
           <label for="alamat" class="hf-label">Alamat lengkap</label>
           <textarea id="alamat" name="alamat" class="hf-input" rows="3" required><?= e($depot['alamat']) ?></textarea>
+        </div>
+
+        <div class="hf-field">
+          <span class="hf-label">Titik lokasi depot pada peta</span>
+          <div class="hf-map-picker" data-depot-map-picker>
+            <div class="hf-map-toolbar">
+              <span class="small text-muted">Klik pada peta atau geser pin untuk memperbarui titik lokasi depot.</span>
+              <button type="button" class="hf-btn hf-btn-outline hf-btn-sm" data-map-locate>
+                <i class="bi bi-crosshair" aria-hidden="true"></i> Gunakan lokasi saya
+              </button>
+            </div>
+            <div class="hf-map-canvas" data-map-canvas aria-label="Peta lokasi depot"></div>
+            <div class="hf-map-coords">
+              <div>
+                <label class="hf-label" for="latitude">Latitude</label>
+                <input type="text" id="latitude" name="latitude" class="hf-input" data-map-lat readonly placeholder="Belum dipilih" value="<?= e($_POST['latitude'] ?? ($depot['latitude'] !== null ? (string) $depot['latitude'] : '')) ?>">
+              </div>
+              <div>
+                <label class="hf-label" for="longitude">Longitude</label>
+                <input type="text" id="longitude" name="longitude" class="hf-input" data-map-lng readonly placeholder="Belum dipilih" value="<?= e($_POST['longitude'] ?? ($depot['longitude'] !== null ? (string) $depot['longitude'] : '')) ?>">
+              </div>
+            </div>
+            <div class="hf-map-status" data-map-status aria-live="polite"></div>
+          </div>
+          <span class="hf-field-help">Koordinat ini dipakai pelanggan untuk mencari depot terdekat dalam radius 3 km.</span>
         </div>
 
         <div class="row g-3 mb-3">

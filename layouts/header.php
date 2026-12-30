@@ -63,6 +63,22 @@ $profileHref = match ($sessionRole ?? $layout) {
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="<?= htmlspecialchars($baseUrl . '/assets/css/main.css', ENT_QUOTES, 'UTF-8') ?>?v=20261224">
+<?php
+$rawExtraStyles = is_array($extraStyles ?? null) ? $extraStyles : [];
+foreach ($rawExtraStyles as $styleHref) {
+    if (!is_string($styleHref)) {
+        continue;
+    }
+    $trimmedStyle = trim($styleHref);
+    if ($trimmedStyle === '') {
+        continue;
+    }
+    if ((str_starts_with($trimmedStyle, '/') && !str_starts_with($trimmedStyle, '//') && !str_contains($trimmedStyle, '..'))
+        || preg_match('#^https://cdn\.jsdelivr\.net/#i', $trimmedStyle)) {
+        echo '  <link rel="stylesheet" href="' . htmlspecialchars($trimmedStyle, ENT_QUOTES, 'UTF-8') . '">' . "\n";
+    }
+}
+?>
 </head>
 <body<?= $resolvedBodyClass !== '' ? ' class="' . htmlspecialchars($resolvedBodyClass, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 <?php if ($layout === 'landing'): ?>
